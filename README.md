@@ -1,3 +1,5 @@
+![Bannière de Lumière — Boutique de bougies artisanales](docs/banniere.png)
+
 # Lumière — Boutique de bougies artisanales
 
 Lumière est une boutique e-commerce complète dédiée aux bougies artisanales naturelles. Le projet couvre l'intégralité du parcours client — de la découverte des produits jusqu'au paiement — ainsi qu'une interface d'administration pour gérer le catalogue, les commandes et les promotions.
