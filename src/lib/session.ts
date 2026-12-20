@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import mongoose from 'mongoose';
 import dbConnect from './mongodb';
@@ -24,7 +25,8 @@ export interface CurrentUser {
  * Une session est refusée si le compte n'existe plus ou si sa version a changé (déconnexion = révocation).
  * À utiliser partout où l'on accède à des données personnelles.
  */
-export async function getCurrentUser(): Promise<{ session: SessionUser; user: CurrentUser } | null> {
+// cache() : un seul aller-retour en base par requête, même si layout, navbar et page l'appellent.
+export const getCurrentUser = cache(async (): Promise<{ session: SessionUser; user: CurrentUser } | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
@@ -38,4 +40,4 @@ export async function getCurrentUser(): Promise<{ session: SessionUser; user: Cu
   if (!user || (user.sessionVersion ?? 0) !== session.sv) return null;
 
   return { session, user };
-}
+});

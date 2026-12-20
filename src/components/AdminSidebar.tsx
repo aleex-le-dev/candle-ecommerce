@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 
 interface Counts { products: number; promos: number; histoire: number; valeurs: number; categories: number; orders: number; }
 
@@ -44,15 +45,19 @@ export default function AdminSidebar() {
   return (
     <aside className="w-64 border-r border-[var(--adm-border)] flex flex-col bg-[var(--adm-sidebar)] flex-shrink-0">
       <div className="p-6 border-b border-[var(--adm-border)]">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center">
+        {/* Au survol, bascule vers le site public */}
+        <Link href="/" className="group flex items-center gap-3" title="Voir le site">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
             <span className="text-black font-bold text-sm">L</span>
           </div>
           <div>
             <p className="text-[var(--adm-text)] font-semibold text-sm">Lumière</p>
-            <p className="text-[var(--adm-text-30)] text-xs">Administration</p>
+            <div className="relative h-4 overflow-hidden text-xs">
+              <p className="text-[var(--adm-text-30)] transition-all duration-200 group-hover:-translate-y-4 group-hover:opacity-0">Administration</p>
+              <p className="absolute inset-0 text-amber-500 translate-y-4 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 whitespace-nowrap">← Voir le site</p>
+            </div>
           </div>
-        </div>
+        </Link>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-1">
