@@ -1,4 +1,4 @@
-import { isValidObjectId } from 'mongoose';
+import mongoose, { isValidObjectId } from 'mongoose';
 import dbConnect from './mongodb';
 import OrderModel from './models/Order';
 import CounterModel from './models/Counter';
@@ -104,6 +104,17 @@ export async function createOrder(data: Omit<Order, '_id' | 'createdAt' | 'order
   const orderNumber = await nextOrderNumber();
   const doc = await OrderModel.create({ ...data, orderNumber });
   return serialize(doc);
+}
+
+/** Marque « remboursée » la commande liée à une session Stripe (remboursement fait depuis Stripe). */
+export async function markOrderRefundedBySession(stripeSessionId: string): Promise<boolean> {
+  if (typeof stripeSessionId !== 'string' || !stripeSessionId) return false;
+  await dbConnect();
+  const res = await OrderModel.updateOne(
+    { stripeSessionId, status: mongoose.trusted({ $ne: 'refunded' }) },
+    { status: 'refunded' },
+  );
+  return res.modifiedCount > 0;
 }
 
 export async function updateOrderStatus(id: string, status: Order['status']): Promise<Order | null> {

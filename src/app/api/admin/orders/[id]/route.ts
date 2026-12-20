@@ -32,19 +32,46 @@ export async function PATCH(
       return NextResponse.json({ error: 'Pas de session Stripe associée à cette commande' }, { status: 400 });
     }
 
+    const apiKey = process.env.STRIPE_SECRET_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "Remboursement impossible : la clé Stripe (STRIPE_SECRET_KEY) n'est pas configurée sur le serveur." },
+        { status: 503 },
+      );
+    }
+    // Une commande payée en mode test ne se rembourse qu'avec la clé de test, et inversement
+    const orderIsTest = order.stripeSessionId.startsWith('cs_test_');
+    const keyIsTest = apiKey.startsWith('sk_test_') || apiKey.startsWith('rk_test_');
+    if (orderIsTest !== keyIsTest) {
+      return NextResponse.json(
+        {
+          error: orderIsTest
+            ? 'Cette commande a été payée en mode test Stripe : elle ne peut pas être remboursée avec la clé réelle.'
+            : 'Cette commande a été payée en mode réel : la clé Stripe configurée est une clé de test.',
+        },
+        { status: 400 },
+      );
+    }
+
     try {
-      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+      const stripe = new Stripe(apiKey);
       const session = await stripe.checkout.sessions.retrieve(order.stripeSessionId);
-      const paymentIntent = session.payment_intent as string;
-
+      const paymentIntent = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
       if (!paymentIntent) {
-        return NextResponse.json({ error: 'Payment Intent introuvable' }, { status: 400 });
+        return NextResponse.json({ error: 'Aucun paiement Stripe trouvé pour cette commande' }, { status: 400 });
       }
-
       // Clé d'idempotence : un double clic ne peut pas déclencher deux remboursements
       await stripe.refunds.create({ payment_intent: paymentIntent }, { idempotencyKey: `refund-${order._id}` });
     } catch (err) {
-      return NextResponse.json({ error: `Erreur Stripe : ${err instanceof Error ? err.message : 'inconnue'}` }, { status: 500 });
+      const code = (err as { code?: string }).code;
+      // Déjà remboursée depuis le tableau de bord Stripe : on aligne simplement le statut
+      if (code !== 'charge_already_refunded') {
+        console.error('Remboursement Stripe échoué :', code, err instanceof Error ? err.message : err);
+        return NextResponse.json(
+          { error: 'Le remboursement a échoué côté Stripe. Vérifiez la commande dans votre tableau de bord Stripe.' },
+          { status: 502 },
+        );
+      }
     }
   }
 
