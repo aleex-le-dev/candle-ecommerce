@@ -15,7 +15,7 @@ function Seal({ featured }: { featured: boolean }) {
   // Texte ajusté exactement à la circonférence (textLength) : il ne se chevauche jamais
   const text = featured ? 'Best-seller · Coulée à la main · ' : 'Fait main · Petite série · ';
   return (
-    <div className="absolute -right-3 bottom-16 sm:-right-6 sm:bottom-20 z-10 h-28 w-28 sm:h-32 sm:w-32" aria-hidden="true">
+    <div className="absolute -right-1 bottom-14 sm:-right-6 sm:bottom-20 z-10 h-24 w-24 sm:h-32 sm:w-32" aria-hidden="true">
       <div className="absolute inset-0 rounded-full bg-[var(--pdp-ink)] shadow-[0_18px_40px_-18px_rgba(42,29,21,0.8)]" />
       <svg viewBox="0 0 120 120" className="pdp-seal absolute inset-0 h-full w-full">
         <defs>

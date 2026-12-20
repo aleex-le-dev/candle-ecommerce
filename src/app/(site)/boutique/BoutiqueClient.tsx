@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { productUrl } from '@/lib/slug';
 import WishlistButton from '@/components/WishlistButton';
+import { formatPrice } from '@/lib/pricing';
 import type { Product } from '@/lib/products-store';
 
 interface Props {
@@ -18,7 +19,7 @@ export default function BoutiqueClient({ products, categories }: Props) {
 
   useEffect(() => {
     const cat = searchParams.get('cat');
-    if (cat && categories.includes(cat)) setActiveCategory(cat);
+    setActiveCategory(cat && categories.includes(cat) ? cat : 'Tous');
   }, [searchParams, categories]);
 
   const filtered =
@@ -29,12 +30,13 @@ export default function BoutiqueClient({ products, categories }: Props) {
   return (
     <>
       {/* Category pills */}
-      <div className="flex flex-wrap gap-2 justify-center mb-12">
+      {/* Mobile : une ligne qui défile ; écran large : pastilles centrées */}
+      <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex sm:flex-wrap gap-2 sm:justify-center mb-8 sm:mb-12 overflow-x-auto sm:overflow-visible snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {categories.map(cat => (
           <button
             key={cat}
             onClick={() => setActiveCategory(cat)}
-            className={`px-4 py-2 text-xs uppercase tracking-widest border rounded-full transition-colors ${
+            className={`shrink-0 snap-start px-4 py-2.5 sm:py-2 text-xs uppercase tracking-widest border rounded-full transition-colors ${
               activeCategory === cat
                 ? 'border-neutral-900 bg-neutral-900 text-white'
                 : 'border-neutral-200 text-neutral-500 hover:border-neutral-900 hover:text-neutral-900'
@@ -55,7 +57,7 @@ export default function BoutiqueClient({ products, categories }: Props) {
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10 sm:gap-y-14">
           {filtered.map((product) => (
             <Link href={productUrl(product.category, product.name)} key={product._id} className="group block">
-              <div className="aspect-[4/5] bg-neutral-100 mb-4 overflow-hidden relative rounded-sm">
+              <div className="aspect-[4/5] bg-neutral-100 mb-3 sm:mb-4 overflow-hidden relative rounded-sm">
                 {product.image ? (
                   <>
                     <img
@@ -86,8 +88,8 @@ export default function BoutiqueClient({ products, categories }: Props) {
                   </div>
                 )}
               </div>
-              <div className="flex items-start justify-between">
-                <div>
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-2">
+                <div className="min-w-0">
                   <h2 className="text-sm font-medium text-neutral-900 uppercase tracking-wide leading-tight">{product.name}</h2>
                   <p className="text-[11px] text-neutral-400 mt-0.5 uppercase tracking-wide">{product.category}</p>
                   {(() => {
@@ -97,7 +99,7 @@ export default function BoutiqueClient({ products, categories }: Props) {
                       : <p className="text-[11px] text-emerald-600 mt-1 tracking-wide">{stock} en stock</p>;
                   })()}
                 </div>
-                <span className="text-sm text-neutral-700 font-light ml-2 flex-shrink-0">{product.price.toFixed(2)} €</span>
+                <span className="text-sm text-neutral-900 sm:text-neutral-700 sm:font-light flex-shrink-0 whitespace-nowrap">{formatPrice(product.price)}</span>
               </div>
             </Link>
           ))}

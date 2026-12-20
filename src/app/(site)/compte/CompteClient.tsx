@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { getConsent, saveConsent, type CookieConsent } from '@/lib/cookies-consent';
+import { formatPrice } from '@/lib/pricing';
 const formatOrderNumber = (n: number) => String(n).padStart(7, '0');
 
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
@@ -291,7 +292,7 @@ export default function CompteClient({ user, orders }: { user: UserInfo; orders:
                                 <p className="text-xs text-neutral-400 mt-0.5">Qté : {item.qty}</p>
                               </div>
                               <span className="text-sm font-semibold text-neutral-700 flex-shrink-0">
-                                {(item.price * item.qty).toFixed(2)} €
+                                {formatPrice((item.price * item.qty))}
                               </span>
                             </div>
                           ))}
@@ -301,7 +302,7 @@ export default function CompteClient({ user, orders }: { user: UserInfo; orders:
                         <div className="px-6 py-3 border-t border-neutral-100 flex justify-between items-center">
                           <p className="text-xs text-neutral-400 sm:hidden">{date}</p>
                           <p className="text-xs text-neutral-400 hidden sm:block">Total commande</p>
-                          <p className="text-sm font-bold text-neutral-900">{order.total.toFixed(2)} €</p>
+                          <p className="text-sm font-bold text-neutral-900">{formatPrice(order.total)}</p>
                         </div>
                       </div>
                     );

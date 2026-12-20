@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { Menu, LayoutDashboard } from 'lucide-react';
+import { LayoutDashboard } from 'lucide-react';
 import CartIcon from './CartIcon';
 import WishlistIcon from './WishlistIcon';
 import AccountIcon from './AccountIcon';
 import BoutiqueDropdown from './BoutiqueDropdown';
+import MobileMenu from './MobileMenu';
 import { getAllProducts } from '@/lib/products-store';
 import { getCurrentUser } from '@/lib/session';
 
@@ -17,10 +18,10 @@ export default async function Navbar() {
   return (
     <nav className="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-gray-100 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-20">
+        <div className="flex justify-between items-center h-16 md:h-20">
           <div className="relative group flex items-center">
             <Link href="/" className="flex items-center gap-2">
-              <span className="text-2xl font-serif tracking-widest text-neutral-800">LUMIÈRE</span>
+              <span className="text-xl sm:text-2xl font-serif tracking-widest text-neutral-800">LUMIÈRE</span>
             </Link>
             {isAdmin && (
               // Le pt-2 sert de pont : le survol ne se perd pas entre le logo et le bouton
@@ -40,13 +41,11 @@ export default async function Navbar() {
             <BoutiqueDropdown categories={categories} />
             <Link href="/notre-histoire" className="text-neutral-600 hover:text-neutral-900 transition-colors uppercase text-sm tracking-widest">Notre Histoire</Link>
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-4 sm:gap-5">
             <AccountIcon />
             <WishlistIcon />
             <CartIcon />
-            <button className="md:hidden text-neutral-600">
-              <Menu size={24} strokeWidth={1.5} />
-            </button>
+            <MobileMenu categories={categories} isAdmin={isAdmin} />
           </div>
         </div>
       </div>

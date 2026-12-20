@@ -14,6 +14,7 @@ interface CartContextType {
   items: CartItem[];
   addItem: (product: Omit<CartItem, 'qty'>, qty: number) => void;
   removeItem: (id: string) => void;
+  setQty: (id: string, qty: number) => void;
   count: number;
   total: number;
 }
@@ -22,6 +23,7 @@ const CartContext = createContext<CartContextType>({
   items: [],
   addItem: () => {},
   removeItem: () => {},
+  setQty: () => {},
   count: 0,
   total: 0,
 });
@@ -60,11 +62,16 @@ export function CartProvider({ children, initialState = [] }: { children: ReactN
     setItems(prev => prev.filter(i => i._id !== id));
   };
 
+  const setQty = (id: string, qty: number) => {
+    const q = Math.max(1, Math.min(99, Math.floor(qty) || 1));
+    setItems(prev => prev.map(i => (i._id === id ? { ...i, qty: q } : i)));
+  };
+
   const count = items.reduce((sum, i) => sum + i.qty, 0);
   const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
 
   return (
-    <CartContext.Provider value={{ items, addItem, removeItem, count, total }}>
+    <CartContext.Provider value={{ items, addItem, removeItem, setQty, count, total }}>
       {children}
     </CartContext.Provider>
   );

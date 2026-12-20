@@ -42,9 +42,11 @@ export default function WishlistButton({ product, className = "" }: Props) {
       className={`absolute top-3 right-3 p-2 rounded-full backdrop-blur transition-all duration-300 z-10 ${
         active 
           ? 'bg-white/90 text-red-500 shadow-sm' 
-          : 'bg-white/40 text-neutral-600 hover:bg-white/80 hover:text-red-500 opacity-0 group-hover:opacity-100'
+          : 'text-neutral-600 bg-white/70 hover:bg-white/80 hover:text-red-500 [@media(hover:hover)]:bg-white/40 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100'
       } ${className}`}
       title={active ? 'Retirer de la wishlist' : 'Ajouter à la wishlist'}
+      aria-label={active ? 'Retirer de la wishlist' : 'Ajouter à la wishlist'}
+      aria-pressed={active}
     >
       <Heart size={18} fill={active ? 'currentColor' : 'none'} strokeWidth={1.5} />
     </button>

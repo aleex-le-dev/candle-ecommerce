@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/lib/cart-context';
 import { useAuth } from '@/lib/auth-context';
-import { computeShipping } from '@/lib/pricing';
+import { computeShipping, formatPrice } from '@/lib/pricing';
 import { LEGAL } from '@/lib/legal';
 
 interface PromoResult {
@@ -269,7 +269,7 @@ export default function PaiementClient({ paymentEnabled }: { paymentEnabled: boo
                       <p className="text-xs text-neutral-400">× {item.qty}</p>
                     </div>
                     <span className="text-xs font-medium text-neutral-800 flex-shrink-0">
-                      {(item.price * item.qty).toFixed(2)} €
+                      {formatPrice((item.price * item.qty))}
                     </span>
                   </div>
                 ))}
@@ -281,7 +281,7 @@ export default function PaiementClient({ paymentEnabled }: { paymentEnabled: boo
                 {promo?.valid ? (
                   <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-sm">
                     <span className="text-xs text-emerald-700 font-medium">
-                      {promoInput.toUpperCase()} — {promo.freeShipping ? 'Livraison offerte' : promo.promo?.type === 'percent' ? `−${promo.promo.value}%` : `−${promo.discount.toFixed(2)} €`}
+                      {promoInput.toUpperCase()} — {promo.freeShipping ? 'Livraison offerte' : promo.promo?.type === 'percent' ? `−${promo.promo.value}%` : `−${formatPrice(promo.discount)}`}
                     </span>
                     <button type="button" onClick={removePromo} className="text-emerald-400 hover:text-emerald-700 text-xs ml-2">✕</button>
                   </div>
@@ -312,21 +312,21 @@ export default function PaiementClient({ paymentEnabled }: { paymentEnabled: boo
               <div className="space-y-2 text-sm border-t border-neutral-100 pt-4 mb-6">
                 <div className="flex justify-between text-neutral-600">
                   <span>Sous-total ({count} art.)</span>
-                  <span>{total.toFixed(2)} €</span>
+                  <span>{formatPrice(total)}</span>
                 </div>
                 {discount > 0 && (
                   <div className="flex justify-between text-emerald-600">
                     <span>Réduction</span>
-                    <span>−{discount.toFixed(2)} €</span>
+                    <span>−{formatPrice(discount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-neutral-600">
                   <span>Livraison</span>
-                  <span>{shipping === 0 ? 'Offerte' : `${shipping.toFixed(2)} €`}</span>
+                  <span>{shipping === 0 ? 'Offerte' : `${formatPrice(shipping)}`}</span>
                 </div>
                 <div className="flex justify-between font-semibold text-neutral-900 text-base border-t border-neutral-100 pt-3 mt-2">
                   <span>Total TTC</span>
-                  <span>{grandTotal.toFixed(2)} €</span>
+                  <span>{formatPrice(grandTotal)}</span>
                 </div>
               </div>
 

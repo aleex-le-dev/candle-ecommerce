@@ -5,6 +5,7 @@ import { useWishlist } from '@/lib/wishlist-context';
 import { useCart } from '@/lib/cart-context';
 import { Trash2, ShoppingBag } from 'lucide-react';
 import { productUrl } from '@/lib/slug';
+import { formatPrice } from '@/lib/pricing';
 
 export default function WishlistPage() {
   const { items, removeItem } = useWishlist();
@@ -75,7 +76,7 @@ export default function WishlistPage() {
               <div className="flex-grow">
                 <p className="text-[10px] text-neutral-400 uppercase tracking-widest mb-1">{item.category}</p>
                 <h3 className="text-sm font-medium text-neutral-900 truncate uppercase tracking-wide mb-1">{item.name}</h3>
-                <p className="text-sm text-neutral-700 mb-4">{item.price.toFixed(2)} €</p>
+                <p className="text-sm text-neutral-700 mb-4">{formatPrice(item.price)}</p>
               </div>
               <button
                 onClick={() => handleMoveToCart(item)}

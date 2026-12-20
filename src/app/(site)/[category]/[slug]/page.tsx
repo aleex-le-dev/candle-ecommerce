@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 import { ArrowLeft, Flame, Weight, Leaf, HandHeart, Sparkles, Truck, Recycle, Sprout } from 'lucide-react';
 import { getProductBySlug, getAllProducts } from '@/lib/products-store';
 import { productUrl } from '@/lib/slug';
-import { FREE_SHIPPING_THRESHOLD } from '@/lib/pricing';
+import { FREE_SHIPPING_THRESHOLD, formatPrice } from '@/lib/pricing';
 import ProductGallery from './ProductGallery';
 import AddToCart from './AddToCart';
 import ProductSafety from '@/components/legal/ProductSafety';
@@ -60,7 +60,7 @@ export default async function ProduitPage({
   return (
     <div className={`pdp ${cormorant.variable} overflow-hidden`}>
       {/* Retour */}
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-24">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-6 sm:pt-16 lg:pt-24">
         <nav aria-label="Fil d'Ariane" className="pdp-rise flex flex-wrap items-center gap-2 text-xs" style={rise(0)}>
           <Link
             href="/boutique"
@@ -78,8 +78,8 @@ export default async function ProduitPage({
       </div>
 
       {/* Section principale */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 pt-8 pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-14 xl:gap-24 items-start">
+      <section className="max-w-7xl mx-auto px-5 sm:px-8 pt-6 sm:pt-8 pb-14 sm:pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-10 sm:gap-14 xl:gap-24 items-start">
 
           <div className="pdp-rise lg:sticky lg:top-28" style={rise(1)}>
             <ProductGallery
@@ -121,17 +121,17 @@ export default async function ProduitPage({
             </p>
 
             {/* Caractéristiques en galets */}
-            <ul className="pdp-rise mt-10 flex flex-wrap gap-2.5" style={rise(6)}>
+            <ul className="pdp-rise mt-8 sm:mt-10 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5" style={rise(6)}>
               {specs.map(({ Icon, label, value }, i) => (
                 <li
                   key={`${label}-${i}`}
-                  className="flex items-center gap-3 rounded-full bg-white/75 py-2 pl-2 pr-5 shadow-[0_1px_0_rgba(42,29,21,0.05),0_8px_24px_-16px_rgba(42,29,21,0.35)]"
+                  className="flex min-w-0 items-center gap-2.5 sm:gap-3 rounded-[1.25rem] sm:rounded-full bg-white/75 py-2 pl-2 pr-3 sm:pr-5 shadow-[0_1px_0_rgba(42,29,21,0.05),0_8px_24px_-16px_rgba(42,29,21,0.35)]"
                 >
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-[var(--pdp-amber-soft)] text-[var(--pdp-ink)]">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--pdp-amber-soft)] text-[var(--pdp-ink)]">
                     <Icon size={16} strokeWidth={1.6} />
                   </span>
                   <span className="leading-tight">
-                    <span className="block text-[10px] uppercase tracking-[0.2em] text-[var(--pdp-ink-soft)]">{label}</span>
+                    <span className="block text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.2em] text-[var(--pdp-ink-soft)]">{label}</span>
                     <span className="block text-sm font-medium">{value}</span>
                   </span>
                 </li>
@@ -139,14 +139,14 @@ export default async function ProduitPage({
             </ul>
 
             {/* Ajout au panier */}
-            <div className="pdp-rise mt-10" style={rise(7)}>
+            <div className="pdp-rise mt-8 sm:mt-10" style={rise(7)}>
               <AddToCart product={product} />
             </div>
 
             {/* Réassurance */}
             <ul className="pdp-rise mt-8 grid grid-cols-3 gap-2" style={rise(8)}>
               {[
-                { Icon: Truck, text: `Livraison offerte dès ${FREE_SHIPPING_THRESHOLD} €` },
+                { Icon: Truck, text: `Livraison offerte dès ${FREE_SHIPPING_THRESHOLD}\u00a0€` },
                 { Icon: Recycle, text: 'Pot réutilisable' },
                 { Icon: Sprout, text: 'Matières naturelles' },
               ].map(({ Icon, text }) => (
@@ -180,15 +180,16 @@ export default async function ProduitPage({
 
       {/* Produits similaires */}
       {related.length > 0 && (
-        <section className="relative bg-[var(--pdp-sand)] py-20 rounded-t-[3rem] sm:rounded-t-[5rem]">
+        <section className="relative bg-[var(--pdp-sand)] py-14 sm:py-20 rounded-t-[2.5rem] sm:rounded-t-[5rem]">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
-            <div className="mb-14 text-center">
+            <div className="mb-10 sm:mb-14 text-center">
               <p className="text-[11px] uppercase tracking-[0.35em] text-[var(--pdp-amber)]">À allumer ensuite</p>
               <h2 className="pdp-display mt-3 text-4xl sm:text-5xl font-medium italic">Vous aimerez aussi</h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-10">
+            {/* Mobile : carrousel horizontal ; écran large : 3 colonnes */}
+            <div className="-mx-5 px-5 flex gap-5 overflow-x-auto snap-x snap-mandatory pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 sm:gap-10 sm:overflow-visible">
               {related.map(p => (
-                <Link key={p._id} href={productUrl(p.category, p.name)} className="group text-center">
+                <Link key={p._id} href={productUrl(p.category, p.name)} className="group w-[64%] shrink-0 snap-center text-center sm:w-auto">
                   <div className="pdp-arch pdp-arch-34 mx-auto aspect-[3/4] w-full max-w-xs overflow-hidden bg-[var(--pdp-cream)] shadow-[0_30px_60px_-35px_rgba(42,29,21,0.55)] transition-transform duration-500 group-hover:-translate-y-2">
                     {p.image && (
                       <img
@@ -199,9 +200,9 @@ export default async function ProduitPage({
                       />
                     )}
                   </div>
-                  <h3 className="pdp-display mt-6 text-2xl font-medium">{p.name}</h3>
+                  <h3 className="pdp-display mt-5 sm:mt-6 text-xl sm:text-2xl font-medium">{p.name}</h3>
                   <p className="mt-1 text-xs uppercase tracking-[0.25em] text-[var(--pdp-ink-soft)]">
-                    {p.category} · {p.price.toFixed(2).replace('.', ',')} €
+                    {p.category} · {formatPrice(p.price)}
                   </p>
                 </Link>
               ))}

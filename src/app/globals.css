@@ -23,6 +23,13 @@ input, textarea, select {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+/* Mobile : sous 16px, iOS zoome automatiquement sur le champ au focus */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: 16px !important; }
+}
+
+html { -webkit-tap-highlight-color: transparent; }
+
 /* Don't animate nav/layout links that wrap large areas */
 nav a:hover,
 aside a:hover,
