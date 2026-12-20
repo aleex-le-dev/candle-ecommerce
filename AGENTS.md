@@ -18,7 +18,7 @@ Boutique e-commerce de bougies artisanales. Next.js 16 App Router + MongoDB Atla
 | Base de données | MongoDB Atlas via Mongoose (`src/lib/mongodb.ts`) |
 | Auth | Sessions HMAC-SHA256 custom (cookie HttpOnly `lumiere-session`) |
 | Email | Nodemailer + Gmail SMTP |
-| IA chatbot | Groq API (`llama-3.1-8b-instant`) |
+| IA chatbot | Groq API (modèle choisi automatiquement, voir Chatbot) |
 | Styles | Tailwind CSS v4 |
 | Icônes | Lucide React |
 
@@ -35,6 +35,7 @@ SMTP_USER=...
 SMTP_PASS=...
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
 GROQ_API_KEY=gsk_...
+GROQ_MODEL=               # facultatif : force un modèle Groq précis
 AUTH_SECRET=...            # ≥ 32 caractères, obligatoire en production (signe les sessions)
 TRUSTED_PROXY_HOPS=1       # hors Vercel : nombre de proxys de confiance devant l'app (calcul de l'IP client)
 STRIPE_SECRET_KEY=sk_...
@@ -147,7 +148,7 @@ productUrl(cat, name)  // "/florale/fleur-de-lavande"
 
 ## Chatbot (`/api/chat`)
 
-- Modèle : `llama-3.1-8b-instant` via Groq
+- Modèle : choisi automatiquement parmi ceux que la clé Groq peut utiliser (`pickModel()`, liste en cache 1 h, nouvel essai si le modèle a été retiré). `GROQ_MODEL` (variable d'environnement, facultative) force un modèle. Groq retire régulièrement des modèles : ne pas coder un nom en dur
 - Le system prompt est généré dynamiquement depuis la DB (produits, catégories, promos actives)
 - Rendu markdown côté client dans `ChatWidget.tsx` : listes ol/ul, **gras**, [liens](url), ![images](url)
 - Ferme au clic en dehors (click outside handler sur `widgetRef`)

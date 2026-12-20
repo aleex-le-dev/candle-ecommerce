@@ -9,6 +9,38 @@ import { checkRateLimits, clientIp } from '@/lib/rate-limit';
 const MAX_MESSAGES = 12;        // historique transmis au modèle
 const MAX_MESSAGE_LENGTH = 1000;
 
+// Groq retire régulièrement des modèles : GROQ_MODEL force un modèle, sinon on choisit
+// parmi ceux que la clé peut utiliser (liste mise en cache 1 h).
+const PREFERRED_MODELS = [
+  'llama-3.3-70b-versatile',
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+  'llama-3.1-8b-instant',
+];
+const NOT_CHAT = /whisper|tts|guard|prompt-guard|distil|playai|orpheus|compound|safeguard/i;
+let modelCache: { id: string; at: number } | null = null;
+
+async function pickModel(apiKey: string, refresh = false): Promise<string> {
+  if (process.env.GROQ_MODEL) return process.env.GROQ_MODEL;
+  if (!refresh && modelCache && Date.now() - modelCache.at < 3_600_000) return modelCache.id;
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(8_000),
+    });
+    const data = await res.json();
+    const ids: string[] = (data?.data ?? [])
+      .filter((m: { id?: string; active?: boolean }) => typeof m.id === 'string' && m.active !== false && !NOT_CHAT.test(m.id))
+      .map((m: { id: string }) => m.id);
+    const id = PREFERRED_MODELS.find(m => ids.includes(m)) ?? ids.find(m => /llama|gpt-oss|qwen|mistral|gemma/i.test(m)) ?? ids[0];
+    if (id) { modelCache = { id, at: Date.now() }; return id; }
+    console.error('Groq : aucun modèle de chat disponible', ids);
+  } catch (err) {
+    console.error('Groq models error:', err instanceof Error ? err.message : err);
+  }
+  return PREFERRED_MODELS[0];
+}
+
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -119,16 +151,14 @@ ${ctx.promoList || 'Aucun code promo actif en ce moment'}
 - Si le produit a une image, l'afficher en markdown AVANT le lien : ![Nom](Image URL)
 - Format pour chaque produit dans une liste : ![Nom](image)\n[Nom](url) — Prix`;
 
-  let res: Response;
-  try {
-    res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  const callGroq = async (model: string) => fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: 'llama-3.1-8b-instant',
+      model,
       messages: [
         { role: 'system', content: systemPrompt },
         ...messages,
@@ -138,12 +168,21 @@ ${ctx.promoList || 'Aucun code promo actif en ce moment'}
     }),
       signal: AbortSignal.timeout(20_000),
     });
+
+  let res: Response;
+  try {
+    res = await callGroq(await pickModel(apiKey));
+    // Modèle retiré entre-temps : on relit la liste et on réessaie une fois
+    if (res.status === 404 && !process.env.GROQ_MODEL) res = await callGroq(await pickModel(apiKey, true));
   } catch (err) {
     console.error('Groq error:', err instanceof Error ? err.message : err);
     return NextResponse.json({ error: 'Erreur IA' }, { status: 502 });
   }
 
   if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const detail = `Groq HTTP ${res.status} ${body?.error?.code ?? ''} ${body?.error?.message ?? ''}`;
+    console.error(detail);
     return NextResponse.json({ error: 'Erreur IA' }, { status: 502 });
   }
 
