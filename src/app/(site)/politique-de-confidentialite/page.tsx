@@ -57,6 +57,12 @@ export default function PolitiqueConfidentialite() {
               <td>1 heure au maximum</td>
             </tr>
             <tr>
+              <td>Formulaire de contact</td>
+              <td>Nom, email, contenu du message</td>
+              <td>Intérêt légitime à répondre à vos demandes (art. 6.1.f)</td>
+              <td>Le temps de traiter votre demande, puis 3 ans au maximum après le dernier échange</td>
+            </tr>
+            <tr>
               <td>Assistant de discussion (chatbot)</td>
               <td>Les messages que vous saisissez dans la conversation</td>
               <td>Intérêt légitime à répondre à vos questions ; l&apos;utilisation de l&apos;assistant est facultative</td>
@@ -71,7 +77,7 @@ export default function PolitiqueConfidentialite() {
         <h2>3. Destinataires et sous-traitants</h2>
         <p>Vos données sont accessibles uniquement à l&apos;exploitant du site et, dans la limite de leurs missions, aux prestataires suivants :</p>
         <ul>
-          <li><strong>Vercel Inc.</strong> (États-Unis) — hébergement du site</li>
+          <li><strong>{LEGAL.host.name}</strong> ({LEGAL.host.country}) — hébergement du site</li>
           <li><strong>MongoDB Inc.</strong> (MongoDB Atlas) — hébergement de la base de données, région : {LEGAL.databaseRegion}</li>
           <li><strong>Stripe Payments Europe Ltd.</strong> (Irlande) — paiement en ligne</li>
           <li><strong>Google</strong> — envoi des emails transactionnels (Gmail) et, si vous la choisissez, connexion avec un compte Google</li>

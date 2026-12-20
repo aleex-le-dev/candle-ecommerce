@@ -142,7 +142,7 @@ export default function ChatWidget() {
       {/* Floating button */}
       <button
         onClick={() => setOpen(o => !o)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-neutral-900 text-white shadow-lg flex items-center justify-center hover:bg-neutral-700 transition-colors"
+        className="chat-fab fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-neutral-900 text-white shadow-lg flex items-center justify-center hover:bg-neutral-700 transition-colors"
         aria-label="Chat"
       >
         {open ? (
@@ -158,7 +158,7 @@ export default function ChatWidget() {
 
       {/* Chat panel */}
       {open && (
-        <div className="fixed bottom-24 right-3 sm:right-6 z-50 w-[360px] max-w-[calc(100vw-1.5rem)] bg-white border border-neutral-200 shadow-2xl flex flex-col" style={{ height: 'min(520px, calc(100vh - 120px))' }}>
+        <div className="chat-fab fixed bottom-20 sm:bottom-24 right-3 sm:right-6 z-50 w-[360px] max-w-[calc(100vw-1.5rem)] bg-white border border-neutral-200 shadow-2xl flex flex-col" style={{ height: 'min(520px, calc(100vh - 120px))' }}>
 
           {/* Header */}
           <div className="flex items-center gap-3 px-4 py-3 border-b border-neutral-100 bg-neutral-900">

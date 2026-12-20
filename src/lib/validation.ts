@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { EMAIL_REGEX } from './site';
 
 // Schémas des corps de requête admin. Les champs inconnus sont ignorés (pas d'assignation de masse :
 // impossible d'écrire _id, createdAt ou un champ arbitraire en base).
@@ -79,3 +80,11 @@ export async function parseBody<S extends z.ZodType>(
   }
   return { data: result.data };
 }
+
+/** Formulaire de contact public. `website` est un piège à robots : il doit rester vide. */
+export const contactSchema = z.object({
+  name: requiredText(100),
+  email: z.string().trim().max(200).regex(EMAIL_REGEX, 'Adresse email invalide'),
+  message: z.string().trim().min(10, 'Message trop court (10 caractères minimum)').max(5000),
+  website: z.string().max(200).optional(),
+});

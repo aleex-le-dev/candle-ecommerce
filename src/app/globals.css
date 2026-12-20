@@ -30,6 +30,12 @@ input, textarea, select {
 
 html { -webkit-tap-highlight-color: transparent; }
 
+/* Bulle du chatbot : remonte au-dessus de la barre d'achat collante des fiches produits (mobile) */
+.chat-fab { transition: transform 0.3s ease; }
+@media (max-width: 639px) {
+  body[data-sticky-cta] .chat-fab { transform: translateY(-4.75rem); }
+}
+
 /* Don't animate nav/layout links that wrap large areas */
 nav a:hover,
 aside a:hover,

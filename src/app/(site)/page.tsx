@@ -17,7 +17,7 @@ export default async function Home() {
       <section className="relative h-[85svh] min-h-[520px] md:h-[90vh] flex items-center justify-center overflow-hidden bg-neutral-900">
         <div className="absolute inset-0">
           <img 
-            src="/hero.png" 
+            src="/hero.webp" 
             alt="Lumière" 
             className="w-full h-full object-cover"
           />

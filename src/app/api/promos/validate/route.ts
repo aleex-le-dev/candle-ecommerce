@@ -21,7 +21,15 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    return NextResponse.json(await validatePromo(code, total));
+    const r = await validatePromo(code, total);
+    // Ne renvoie que ce dont le panier a besoin (pas l'identifiant ni les réglages internes du code)
+    return NextResponse.json({
+      valid: r.valid,
+      discount: r.discount,
+      ...(r.error ? { error: r.error } : {}),
+      ...(r.freeShipping ? { freeShipping: true } : {}),
+      ...(r.promo ? { promo: { code: r.promo.code, type: r.promo.type, value: r.promo.value } } : {}),
+    });
   } catch {
     return NextResponse.json({ valid: false, error: 'Erreur serveur', discount: 0 }, { status: 500 });
   }

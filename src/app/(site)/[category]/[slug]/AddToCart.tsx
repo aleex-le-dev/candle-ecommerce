@@ -25,20 +25,34 @@ export default function AddToCart({ product }: Props) {
   const [added, setAdded] = useState(false);
   // Barre d'achat collante (mobile) : visible quand le bouton principal est hors de l'écran
   const ctaRef = useRef<HTMLButtonElement>(null);
-  const [ctaAbove, setCtaAbove] = useState(false);
-  const [footerVisible, setFooterVisible] = useState(false);
-  const ctaHidden = ctaAbove && !footerVisible;
+  const [ctaHidden, setCtaHidden] = useState(false);
 
+  // Signale la barre collante au reste de la page (la bulle du chatbot remonte au-dessus)
   useEffect(() => {
-    const el = ctaRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setCtaAbove(!e.isIntersecting && e.boundingClientRect.top < 0));
-    io.observe(el);
-    // Masquée quand le pied de page arrive, pour ne pas le recouvrir
-    const footer = document.querySelector('footer');
-    const fo = new IntersectionObserver(([e]) => setFooterVisible(e.isIntersecting));
-    if (footer) fo.observe(footer);
-    return () => { io.disconnect(); fo.disconnect(); };
+    document.body.toggleAttribute('data-sticky-cta', ctaHidden);
+    return () => document.body.removeAttribute('data-sticky-cta');
+  }, [ctaHidden]);
+
+  // Écouteur de défilement (et non IntersectionObserver) : un défilement rapide peut faire passer le bouton
+  // de « sous l'écran » à « au-dessus » sans jamais le croiser, ce qu'un observateur ne signale pas.
+  useEffect(() => {
+    const HEADER = 64; // hauteur de l'en-tête collant (mobile)
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const btn = ctaRef.current?.getBoundingClientRect();
+      const footerTop = document.querySelector('footer')?.getBoundingClientRect().top ?? Infinity;
+      setCtaHidden(Boolean(btn && btn.bottom < HEADER && footerTop > window.innerHeight));
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, []);
 
   const soldOut = Number(product.stock ?? 0) <= 0;

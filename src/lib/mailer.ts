@@ -180,3 +180,27 @@ export async function sendMagicLinkEmail(to: string, name: string, token: string
     </div>`,
   });
 }
+
+/**
+ * Message du formulaire de contact, envoyé à la boîte de la boutique (CONTACT_INBOX, sinon SMTP_USER).
+ * « Répondre » dans la messagerie répond directement au client (replyTo).
+ */
+export async function sendContactMessage(msg: { name: string; email: string; message: string }) {
+  const inbox = process.env.CONTACT_INBOX || process.env.SMTP_USER;
+  if (!inbox) throw new Error('Aucune boîte de réception (CONTACT_INBOX / SMTP_USER)');
+  await sendMail({
+    from: FROM(),
+    to: inbox,
+    replyTo: { name: msg.name, address: msg.email },
+    subject: `Message de ${msg.name.replace(/[\r\n]+/g, ' ').slice(0, 80)} — formulaire de contact`,
+    text: `De : ${msg.name} <${msg.email}>\n\n${msg.message}`,
+    html: `
+      <div style="${baseStyle}">
+        <h1 style="font-size: 22px; font-weight: normal; margin-bottom: 24px;">Nouveau message — formulaire de contact</h1>
+        <p style="font-size: 14px; color: #555; margin-bottom: 4px;"><strong>Nom :</strong> ${e(msg.name)}</p>
+        <p style="font-size: 14px; color: #555; margin-bottom: 24px;"><strong>Email :</strong> ${e(msg.email)}</p>
+        <div style="font-size: 15px; line-height: 1.7; white-space: pre-wrap; border-left: 2px solid #ddd; padding-left: 16px;">${e(msg.message)}</div>
+        <p style="${footerStyle}">Répondez directement à cet email pour écrire au client.</p>
+      </div>`,
+  });
+}

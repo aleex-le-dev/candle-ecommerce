@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+import { cache, type CSSProperties } from 'react';
+import type { Metadata } from 'next';
 import { ArrowLeft, Flame, Weight, Leaf, HandHeart, Sparkles, Truck, Recycle, Sprout } from 'lucide-react';
 import { getProductBySlug, getAllProducts } from '@/lib/products-store';
 import { productUrl } from '@/lib/slug';
@@ -9,6 +10,34 @@ import ProductGallery from './ProductGallery';
 import AddToCart from './AddToCart';
 import ProductSafety from '@/components/legal/ProductSafety';
 import { cormorant } from './fonts';
+
+// Une seule lecture en base par requête (partagée entre generateMetadata et la page)
+const loadProduct = cache(getProductBySlug);
+
+type Params = { params: Promise<{ category: string; slug: string }> };
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { category, slug } = await params;
+  const product = await loadProduct(category, slug);
+  if (!product) return { title: 'Produit introuvable - Lumière' };
+  const title = `${product.name} — Bougie ${product.category.toLowerCase()} | Lumière`;
+  const description = (product.description || `Bougie artisanale ${product.name}, ${formatPrice(product.price)}.`).slice(0, 160);
+  const url = productUrl(product.category, product.name);
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: 'website',
+      locale: 'fr_FR',
+      siteName: 'Lumière',
+      url,
+      title,
+      description,
+      ...(product.image && !product.image.startsWith('data:') ? { images: [{ url: product.image, alt: product.name }] } : {}),
+    },
+  };
+}
 
 // Délai d'apparition échelonnée (classe .pdp-rise)
 const rise = (step: number): CSSProperties => ({ animationDelay: `${120 + step * 90}ms` });
@@ -33,13 +62,9 @@ function StockBadge({ stock }: { stock: number }) {
   );
 }
 
-export default async function ProduitPage({
-  params,
-}: {
-  params: Promise<{ category: string; slug: string }>;
-}) {
+export default async function ProduitPage({ params }: Params) {
   const { category, slug } = await params;
-  const product = await getProductBySlug(category, slug);
+  const product = await loadProduct(category, slug);
 
   if (!product) notFound();
 

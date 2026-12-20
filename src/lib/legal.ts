@@ -26,15 +26,17 @@ export const LEGAL = {
   publicationDirector: TODO,             // en général l'exploitant lui-même
 
   // Hébergeur (art. 6 III LCEN : nom, adresse, téléphone)
+  // Source : mentions légales de PulseHeberg (pulseheberg.com/company/legal-notice)
   host: {
-    name: 'Vercel Inc.',
-    address: '440 N Barranca Ave #4133, Covina, CA 91723, États-Unis',
-    phone: TODO,                         // Vercel ne publie pas de numéro officiel : à vérifier auprès de Vercel
-    website: 'https://vercel.com',
+    name: 'SAS PulseHeberg',
+    address: '9, boulevard de Strasbourg, 83000 Toulon, France',
+    phone: '+33 4 22 14 13 60',
+    website: 'https://pulseheberg.com',
+    country: 'France',
   },
 
   // Région d'hébergement de la base MongoDB Atlas (visible dans la console Atlas, ex. « Union européenne (Francfort) »)
-  databaseRegion: TODO,
+  databaseRegion: 'Union européenne (AWS, Paris — eu-west-3)',
 
   // Médiateur de la consommation (art. L612-1 et R616-1 Code de la consommation) — obligatoire
   mediator: {

@@ -35,6 +35,7 @@ SMTP_USER=...
 SMTP_PASS=...
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
 GROQ_API_KEY=gsk_...
+CONTACT_INBOX=            # facultatif : boîte qui reçoit le formulaire de contact (défaut : SMTP_USER)
 GROQ_MODEL=               # facultatif : force un modèle Groq précis
 AUTH_SECRET=...            # ≥ 32 caractères, obligatoire en production (signe les sessions)
 TRUSTED_PROXY_HOPS=1       # hors Vercel : nombre de proxys de confiance devant l'app (calcul de l'IP client)
@@ -94,6 +95,7 @@ Hébergement Plesk (PulseHeberg) avec Node.js : `npm run deploy` (`scripts/deplo
 - `/api/auth/logout` — Supprime la session
 - `/api/auth/google` — Initie OAuth Google
 - `/api/auth/google/callback` — Callback OAuth Google
+- `/api/contact` — Formulaire de contact (zod + rate limit + champ piège `website`), envoyé par email à `CONTACT_INBOX` (sinon `SMTP_USER`), avec `replyTo` = client
 - `/api/chat` — Chatbot Groq (contexte boutique injecté dynamiquement depuis la DB)
 
 ## Authentification
@@ -189,5 +191,6 @@ CSS custom properties dans `src/app/globals.css`, activées via `data-admin-them
 - **Catégories** : le GET `/api/categories` sync automatiquement les catégories issues des produits existants vers la collection `categories`
 - **Sidebar admin** : ne jamais copier la sidebar dans une nouvelle page, toujours importer `AdminSidebar`
 - **Mongoose 9.13** : `Model.create()` a un bug de typage sur certains schémas → utiliser `new Model(data).save()` ; `{ new: true }` est déprécié → `{ returnDocument: 'after' }`
+- **Images** : photos en WebP dans `public/products` et `public/histoire` (≤ 1400 px). Les anciens PNG/JPG sont conservés pour les paniers et commandes qui y font encore référence
 - **`next/image`** : vérifier la config `remotePatterns` dans `next.config.ts` avant d'ajouter des images externes
 - **Redirections** : construire les URL absolues avec `baseUrl()` (`src/lib/site.ts`), jamais avec `req.url` : derrière Passenger (Plesk), `req.url` vaut `http://0.0.0.0:3000/...`

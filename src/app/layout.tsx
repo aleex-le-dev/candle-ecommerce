@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
 import { Inter, Playfair_Display } from 'next/font/google';
+import { baseUrl } from '@/lib/site';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -12,9 +13,22 @@ export const viewport: Viewport = {
   themeColor: '#ffffff',
 };
 
+const SITE_DESCRIPTION = 'Bougies artisanales coulées à la main, en cire végétale et parfums délicats.';
+
 export const metadata: Metadata = {
+  // Base des URL absolues (aperçus de partage, liens canoniques)
+  metadataBase: new URL(baseUrl()),
   title: 'Lumière - Bougies Artisanales',
-  description: 'Boutique minimaliste de bougies artisanales et naturelles.',
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: 'website',
+    locale: 'fr_FR',
+    siteName: 'Lumière',
+    title: 'Lumière - Bougies Artisanales',
+    description: SITE_DESCRIPTION,
+    images: [{ url: '/hero.webp', width: 1024, height: 1024, alt: 'Bougie Lumière allumée' }],
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default async function RootLayout({
