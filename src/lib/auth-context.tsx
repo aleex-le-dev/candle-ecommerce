@@ -1,15 +1,20 @@
 'use client';
 
 import { createContext, useContext, ReactNode } from 'react';
-import type { SessionUser } from './auth';
+// Données exposées au navigateur : jamais la version de session ni le rôle
+export interface ClientUser {
+  userId: string;
+  name: string;
+  email: string;
+}
 
 interface AuthContextType {
-  user: SessionUser | null;
+  user: ClientUser | null;
 }
 
 const AuthContext = createContext<AuthContextType>({ user: null });
 
-export function AuthProvider({ user, children }: { user: SessionUser | null; children: ReactNode }) {
+export function AuthProvider({ user, children }: { user: ClientUser | null; children: ReactNode }) {
   return <AuthContext.Provider value={{ user }}>{children}</AuthContext.Provider>;
 }
 

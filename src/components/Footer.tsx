@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import ManageCookiesButton from './ManageCookiesButton';
+import { LEGAL } from '@/lib/legal';
 
 export default function Footer() {
   return (
@@ -23,13 +25,16 @@ export default function Footer() {
             <h4 className="text-white tracking-widest uppercase text-sm mb-4">Légal</h4>
             <ul className="space-y-2 text-sm">
               <li><Link href="/mentions-legales" className="hover:text-white transition-colors">Mentions Légales</Link></li>
-              <li><Link href="/cgv" className="hover:text-white transition-colors">C.G.V.</Link></li>
-              <li><Link href="/politique-de-confidentialite" className="hover:text-white transition-colors">Politique de Confidentialité</Link></li>
+              <li><Link href="/cgv" className="hover:text-white transition-colors">Conditions générales de vente</Link></li>
+              <li><Link href="/cgu" className="hover:text-white transition-colors">Conditions générales d&apos;utilisation</Link></li>
+              <li><Link href="/retractation" className="hover:text-white transition-colors">Formulaire de rétractation</Link></li>
+              <li><Link href="/politique-de-confidentialite" className="hover:text-white transition-colors">Confidentialité et cookies</Link></li>
+              <li><ManageCookiesButton className="hover:text-white transition-colors" /></li>
             </ul>
           </div>
         </div>
         <div className="mt-12 pt-8 border-t border-neutral-800 text-center text-sm text-neutral-500">
-          <p>&copy; {new Date().getFullYear()} Lumière. Tous droits réservés.</p>
+          <p>&copy; {new Date().getFullYear()} {LEGAL.tradeName}. Tous droits réservés.</p>
         </div>
       </div>
     </footer>

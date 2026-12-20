@@ -1,84 +1,63 @@
+import Link from 'next/link';
+import LegalPage from '@/components/legal/LegalPage';
+import { LEGAL } from '@/lib/legal';
+
 export const metadata = {
-  title: 'CGU - Lumière',
+  title: "Conditions Générales d'Utilisation - Lumière",
 };
 
 export default function CGU() {
   return (
-    <div className="pt-24 pb-16 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-serif mb-12 text-neutral-900 border-b pb-4">Conditions Générales d&apos;Utilisation</h1>
-      <div className="prose prose-neutral max-w-none space-y-8 text-neutral-600">
+    <LegalPage title="Conditions générales d'utilisation">
+      <section>
+        <h2>Article 1 — Objet</h2>
+        <p>Les présentes conditions générales d&apos;utilisation (CGU) définissent les modalités d&apos;accès et d&apos;utilisation du site Lumière, édité par {LEGAL.tradeName} (voir les <Link href="/mentions-legales">mentions légales</Link>). Les achats sont régis par les <Link href="/cgv">conditions générales de vente</Link>.</p>
+      </section>
 
-        <section>
-          <h2 className="text-xl font-medium text-neutral-900 mb-3">Article 1 – Objet</h2>
-          <p>
-            Les présentes conditions générales d&apos;utilisation (CGU) ont pour objet de définir les modalités et conditions dans lesquelles Lumière Bougies met à disposition ses services sur le site lumiere-bougies.fr, ainsi que la manière dont l&apos;utilisateur accède au site et l&apos;utilise.
-          </p>
-        </section>
+      <section>
+        <h2>Article 2 — Accès au site</h2>
+        <p>Le site est accessible gratuitement à tout utilisateur disposant d&apos;un accès à Internet, dont les frais restent à sa charge. Le site peut être temporairement inaccessible pour maintenance ou en cas de difficulté technique.</p>
+      </section>
 
-        <section>
-          <h2 className="text-xl font-medium text-neutral-900 mb-3">Article 2 – Accès au site</h2>
-          <p>
-            Le site est accessible gratuitement à tout utilisateur disposant d&apos;un accès à Internet. Les frais liés à l&apos;accès au réseau Internet sont à la charge de l&apos;utilisateur. Le site peut être inaccessible temporairement en raison d&apos;opérations de maintenance ou de difficultés techniques.
-          </p>
-        </section>
+      <section>
+        <h2>Article 3 — Compte client</h2>
+        <p>La création d&apos;un compte est facultative pour commander. Le site fonctionne sans mot de passe : la connexion s&apos;effectue par un lien à usage unique envoyé par email (valable 15 minutes) ou via un compte Google, et l&apos;adresse email doit être confirmée. L&apos;utilisateur est responsable de la sécurité de l&apos;accès à sa messagerie. Il peut à tout moment télécharger ses données ou supprimer son compte depuis son <Link href="/compte">espace client</Link>.</p>
+      </section>
 
-        <section>
-          <h2 className="text-xl font-medium text-neutral-900 mb-3">Article 3 – Création de compte</h2>
-          <p>
-            Pour accéder à certains services (suivi de commandes, liste de souhaits, historique d&apos;achats), l&apos;utilisateur peut créer un compte personnel. L&apos;utilisateur est responsable de la confidentialité de ses informations de connexion et de toute activité effectuée via son compte.
-          </p>
-        </section>
+      <section>
+        <h2>Article 4 — Assistant de discussion (IA)</h2>
+        <p>Le site propose un assistant de discussion reposant sur un système d&apos;intelligence artificielle. Ses réponses sont générées automatiquement, à titre informatif, et peuvent être inexactes : seules les informations des fiches produits, des CGV et du service client font foi. L&apos;utilisateur s&apos;engage à ne pas y communiquer de données personnelles ou sensibles et à ne pas en faire un usage abusif (envoi massif de messages, tentative de détournement).</p>
+      </section>
 
-        <section>
-          <h2 className="text-xl font-medium text-neutral-900 mb-3">Article 4 – Propriété intellectuelle</h2>
-          <p>
-            L&apos;ensemble des éléments présents sur le site (textes, photographies, logos, images, vidéos) est protégé par le droit de la propriété intellectuelle. Toute reproduction, même partielle, est strictement interdite sans autorisation préalable écrite de Lumière Bougies.
-          </p>
-        </section>
+      <section>
+        <h2>Article 5 — Comportement de l&apos;utilisateur</h2>
+        <p>L&apos;utilisateur s&apos;interdit toute action de nature à perturber le fonctionnement du site, à accéder sans autorisation à des données ou à des espaces réservés, ou à contourner ses mesures de sécurité. Le nombre de requêtes peut être limité automatiquement pour protéger le service.</p>
+      </section>
 
-        <section>
-          <h2 className="text-xl font-medium text-neutral-900 mb-3">Article 5 – Données personnelles</h2>
-          <p>
-            Les données personnelles collectées lors de la navigation ou de la création d&apos;un compte sont traitées conformément à notre{' '}
-            <a href="/politique-de-confidentialite" className="underline underline-offset-4 hover:text-neutral-900 transition-colors">
-              Politique de Confidentialité
-            </a>
-            . Conformément au RGPD, vous disposez d&apos;un droit d&apos;accès, de rectification et de suppression de vos données.
-          </p>
-        </section>
+      <section>
+        <h2>Article 6 — Propriété intellectuelle</h2>
+        <p>L&apos;ensemble des éléments du site (textes, photographies, logos, charte graphique) est protégé par le droit de la propriété intellectuelle. Toute reproduction, même partielle, est interdite sans autorisation écrite préalable.</p>
+      </section>
 
-        <section>
-          <h2 className="text-xl font-medium text-neutral-900 mb-3">Article 6 – Cookies</h2>
-          <p>
-            Le site utilise des cookies afin d&apos;améliorer l&apos;expérience utilisateur et d&apos;analyser le trafic. Vous pouvez gérer vos préférences de cookies à tout moment depuis votre espace compte ou via le bandeau d&apos;information affiché lors de votre première visite.
-          </p>
-        </section>
+      <section>
+        <h2>Article 7 — Données personnelles et cookies</h2>
+        <p>Les données personnelles sont traitées conformément à notre <Link href="/politique-de-confidentialite">politique de confidentialité</Link>. Le site n&apos;utilise que des cookies strictement nécessaires à son fonctionnement (connexion, panier) ; aucun cookie publicitaire ni de mesure d&apos;audience n&apos;est déposé.</p>
+      </section>
 
-        <section>
-          <h2 className="text-xl font-medium text-neutral-900 mb-3">Article 7 – Responsabilité</h2>
-          <p>
-            Lumière Bougies ne saurait être tenue responsable des dommages directs ou indirects causés au matériel de l&apos;utilisateur lors de l&apos;accès au site. Des liens vers d&apos;autres sites peuvent être présents ; Lumière Bougies décline toute responsabilité quant à leur contenu.
-          </p>
-        </section>
+      <section>
+        <h2>Article 8 — Responsabilité</h2>
+        <p>L&apos;éditeur met en œuvre les moyens raisonnables pour assurer l&apos;exactitude des informations et la sécurité du site, sans pouvoir garantir l&apos;absence totale d&apos;interruption ou d&apos;erreur. Il n&apos;est pas responsable du contenu des sites tiers vers lesquels des liens peuvent renvoyer. Rien dans les présentes ne limite les droits que le consommateur tient de la loi.</p>
+      </section>
 
-        <section>
-          <h2 className="text-xl font-medium text-neutral-900 mb-3">Article 8 – Modification des CGU</h2>
-          <p>
-            Lumière Bougies se réserve le droit de modifier les présentes CGU à tout moment. Les utilisateurs seront informés de toute modification substantielle. L&apos;utilisation continue du site après modification vaut acceptation des nouvelles CGU.
-          </p>
-        </section>
+      <section>
+        <h2>Article 9 — Modification des CGU</h2>
+        <p>Les CGU peuvent être modifiées ; la version applicable est celle en ligne lors de l&apos;utilisation du site. Les commandes restent régies par les CGV acceptées au moment de la commande.</p>
+      </section>
 
-        <section>
-          <h2 className="text-xl font-medium text-neutral-900 mb-3">Article 9 – Droit applicable</h2>
-          <p>
-            Les présentes CGU sont régies par le droit français. Tout litige relatif à leur interprétation ou exécution relève de la compétence exclusive des tribunaux français.
-          </p>
-        </section>
-
-        <p className="text-sm text-neutral-400 pt-4 border-t border-neutral-100">
-          Dernière mise à jour : avril 2026
-        </p>
-      </div>
-    </div>
+      <section>
+        <h2>Article 10 — Droit applicable</h2>
+        <p>Les présentes CGU sont soumises au droit français. En cas de litige, le consommateur peut recourir à la médiation (voir l&apos;<Link href="/cgv">article 13 des CGV</Link>) et saisir la juridiction de son domicile ou toute autre juridiction compétente en application de la loi.</p>
+      </section>
+    </LegalPage>
   );
 }

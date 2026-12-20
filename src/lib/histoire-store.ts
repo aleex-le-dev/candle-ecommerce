@@ -1,3 +1,4 @@
+import { isValidObjectId } from 'mongoose';
 import dbConnect from './mongodb';
 import ArticleModel from './models/Article';
 
@@ -32,6 +33,7 @@ export async function getAllArticles(): Promise<Article[]> {
 }
 
 export async function getArticleById(id: string): Promise<Article | null> {
+  if (!isValidObjectId(id)) return null;
   await dbConnect();
   const doc = await ArticleModel.findById(id).lean();
   return doc ? serialize(doc) : null;
@@ -44,12 +46,14 @@ export async function createArticle(data: Omit<Article, '_id' | 'createdAt'>): P
 }
 
 export async function updateArticle(id: string, data: Partial<Article>): Promise<Article | null> {
+  if (!isValidObjectId(id)) return null;
   await dbConnect();
-  const doc = await ArticleModel.findByIdAndUpdate(id, data, { new: true }).lean();
+  const doc = await ArticleModel.findByIdAndUpdate(id, data, { returnDocument: 'after' }).lean();
   return doc ? serialize(doc) : null;
 }
 
 export async function deleteArticle(id: string): Promise<boolean> {
+  if (!isValidObjectId(id)) return false;
   await dbConnect();
   const result = await ArticleModel.findByIdAndDelete(id);
   return !!result;

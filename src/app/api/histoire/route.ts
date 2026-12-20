@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllArticles, createArticle } from '@/lib/histoire-store';
+import { requireAdmin } from '@/lib/admin-auth';
+import { parseBody, articleSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,18 +13,23 @@ export async function GET() {
   }
 }
 
+const createSchema = articleSchema.partial().required({ theme: true, title: true, body: true });
+
 export async function POST(req: NextRequest) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
+  const { data, error } = await parseBody(req, createSchema);
+  if (error) return error;
+
   try {
-    const body = await req.json();
-    const { theme, title, body: text, image, imageAlt, order } = body;
-    if (!theme || !title || !text) {
-      return NextResponse.json({ error: 'Thème, titre et texte sont requis' }, { status: 400 });
-    }
     const article = await createArticle({
-      theme, title, body: text,
-      image: image || '',
-      imageAlt: imageAlt || '',
-      order: Number(order) || 0,
+      theme: data.theme,
+      title: data.title,
+      body: data.body,
+      image: data.image ?? '',
+      imageAlt: data.imageAlt ?? '',
+      order: data.order ?? 0,
     });
     return NextResponse.json(article, { status: 201 });
   } catch {

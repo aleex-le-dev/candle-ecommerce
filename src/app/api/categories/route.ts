@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import CategoryModel from '@/lib/models/Category';
 import mongoose from 'mongoose';
+import { requireAdmin } from '@/lib/admin-auth';
+import { parseBody, categorySchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,11 +29,15 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
+  const { data, error } = await parseBody(req, categorySchema);
+  if (error) return error;
+
   await dbConnect();
-  const { name } = await req.json();
-  if (!name?.trim()) return NextResponse.json({ error: 'Nom requis' }, { status: 400 });
   try {
-    const cat = await CategoryModel.create({ name: name.trim() });
+    const cat = await CategoryModel.create({ name: data.name });
     return NextResponse.json(cat, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'Cette catégorie existe déjà' }, { status: 409 });

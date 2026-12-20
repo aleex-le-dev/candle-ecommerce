@@ -4,6 +4,7 @@ import { getProductBySlug, getAllProducts } from '@/lib/products-store';
 import { productUrl } from '@/lib/slug';
 import ProductGallery from './ProductGallery';
 import AddToCart from './AddToCart';
+import ProductSafety from '@/components/legal/ProductSafety';
 
 export default async function ProduitPage({
   params,
@@ -102,6 +103,9 @@ export default async function ProduitPage({
                 <p className="pt-4 text-sm text-neutral-600 leading-relaxed">{product.details}</p>
               </details>
             )}
+
+            {/* Sécurité (règlement UE 2023/988 « GPSR ») */}
+            <ProductSafety productName={product.name} productId={product._id} />
 
             {/* Ajout panier */}
             <AddToCart product={product} />

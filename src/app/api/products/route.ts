@@ -1,39 +1,44 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllProducts, createProduct } from '@/lib/products-store';
+import { requireAdmin } from '@/lib/admin-auth';
+import { parseBody, productSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const products = await getAllProducts();
-    return NextResponse.json(products);
-  } catch (err: any) {
-    console.error('GET /api/products error:', err.message);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json(await getAllProducts());
+  } catch (err) {
+    console.error('GET /api/products error:', err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }
 }
 
+const createSchema = productSchema.partial().required({ name: true, price: true });
+
 export async function POST(req: NextRequest) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
+  const { data, error } = await parseBody(req, createSchema);
+  if (error) return error;
+
   try {
-    const body = await req.json();
-    const { name, category, price, description, details, variables, image, gallery, stock, featured } = body;
-    if (!name || !price) {
-      return NextResponse.json({ error: 'Nom et prix sont requis' }, { status: 400 });
-    }
     const product = await createProduct({
-      name,
-      category: category || 'Non catégorisé',
-      price: Number(price),
-      description: description || '',
-      details: details || '',
-      variables: variables || [],
-      image: image || '',
-      gallery: gallery || [],
-      stock: Number(stock) || 0,
-      featured: Boolean(featured),
+      name: data.name,
+      category: data.category || 'Non catégorisé',
+      price: data.price,
+      description: data.description ?? '',
+      details: data.details ?? '',
+      variables: data.variables ?? [],
+      image: data.image ?? '',
+      gallery: data.gallery ?? [],
+      stock: data.stock ?? 0,
+      featured: data.featured ?? false,
     });
     return NextResponse.json(product, { status: 201 });
-  } catch {
+  } catch (err) {
+    console.error('POST /api/products error:', err instanceof Error ? err.message : err);
     return NextResponse.json({ error: 'Erreur lors de la création du produit' }, { status: 500 });
   }
 }

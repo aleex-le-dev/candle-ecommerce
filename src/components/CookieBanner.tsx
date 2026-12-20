@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { getConsent, acceptAll, refuseAll, saveConsent, type CookieConsent } from '@/lib/cookies-consent';
 
 export default function CookieBanner() {
@@ -9,7 +10,11 @@ export default function CookieBanner() {
   const [prefs, setPrefs] = useState<CookieConsent>({ essential: true, analytics: false, marketing: false });
 
   useEffect(() => {
-    if (!getConsent()) setVisible(true);
+    if (!getConsent()) setVisible(true); // eslint-disable-line react-hooks/set-state-in-effect
+    // Lien « Gérer les cookies » du pied de page
+    const open = () => { setPanel('customize'); setPrefs(getConsent() ?? { essential: true, analytics: false, marketing: false }); setVisible(true); };
+    window.addEventListener('lumiere-consent-open', open);
+    return () => window.removeEventListener('lumiere-consent-open', open);
   }, []);
 
   if (!visible) return null;
@@ -25,15 +30,19 @@ export default function CookieBanner() {
         {panel === 'banner' && (
           <div className="p-6">
             <p className="text-xs text-neutral-400 uppercase tracking-widest mb-3">Cookies</p>
-            <h2 className="text-base font-medium text-neutral-900 mb-2">Nous utilisons des cookies</h2>
+            <h2 className="text-base font-medium text-neutral-900 mb-2">Vos choix en matière de cookies</h2>
             <p className="text-sm text-neutral-500 leading-relaxed mb-6">
-              Nous utilisons des cookies essentiels au fonctionnement du site. Avec votre accord, nous pouvons également utiliser des cookies analytiques et marketing pour améliorer votre expérience.
+              Ce site n&apos;utilise que des cookies strictement nécessaires à son fonctionnement (connexion, panier).
+              Aucun cookie publicitaire ni de mesure d&apos;audience n&apos;est déposé. Si nous en ajoutions, ils ne le seraient
+              qu&apos;avec votre accord, que vous pouvez donner ou refuser dès maintenant.{' '}
+              <Link href="/politique-de-confidentialite" className="underline underline-offset-2">En savoir plus</Link>
             </p>
             <div className="flex flex-wrap gap-3">
               <button onClick={handleAcceptAll} className="flex-1 min-w-[140px] bg-neutral-900 text-white py-3 text-xs uppercase tracking-widest hover:bg-neutral-800 transition-colors">
                 Tout accepter
               </button>
-              <button onClick={handleRefuseAll} className="flex-1 min-w-[140px] border border-neutral-200 text-neutral-700 py-3 text-xs uppercase tracking-widest hover:bg-neutral-50 transition-colors">
+              {/* CNIL : refuser doit être aussi simple et visible qu'accepter */}
+              <button onClick={handleRefuseAll} className="flex-1 min-w-[140px] bg-neutral-900 text-white py-3 text-xs uppercase tracking-widest hover:bg-neutral-800 transition-colors">
                 Tout refuser
               </button>
               <button onClick={() => setPanel('customize')} className="flex-1 min-w-[140px] border border-neutral-200 text-neutral-500 py-3 text-xs uppercase tracking-widest hover:bg-neutral-50 transition-colors">
@@ -55,8 +64,8 @@ export default function CookieBanner() {
             <div className="space-y-4 mb-6">
               {[
                 { key: 'essential', label: 'Essentiels', desc: 'Authentification, panier, session. Nécessaires au fonctionnement du site.', locked: true },
-                { key: 'analytics', label: 'Analytiques', desc: 'Mesure d\'audience et statistiques de navigation anonymisées.', locked: false },
-                { key: 'marketing', label: 'Marketing', desc: 'Personnalisation des publicités et suivi des conversions.', locked: false },
+                { key: 'analytics', label: 'Mesure d\'audience', desc: 'Statistiques de fréquentation. Aucun outil de ce type n\'est utilisé actuellement : votre choix sera appliqué si nous en ajoutons.', locked: false },
+                { key: 'marketing', label: 'Publicité', desc: 'Publicités personnalisées. Aucun outil de ce type n\'est utilisé actuellement : votre choix sera appliqué si nous en ajoutons.', locked: false },
               ].map(({ key, label, desc, locked }) => (
                 <div key={key} className="flex items-center gap-4 py-4 border-b border-neutral-100 last:border-0">
                   <div className="flex-1 min-w-0">

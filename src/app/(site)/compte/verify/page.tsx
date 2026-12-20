@@ -16,12 +16,12 @@ export default function VerifyPage() {
     if (!email) return;
     setResendState('loading');
     try {
-      await fetch('/api/auth/resend-verification', {
+      const res = await fetch('/api/auth/resend-verification', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
-      setResendState('sent');
+      setResendState(res.ok ? 'sent' : 'error');
     } catch {
       setResendState('error');
     }
@@ -106,10 +106,17 @@ export default function VerifyPage() {
         <div className="bg-neutral-50 border border-neutral-200 rounded-sm p-8 mb-8">
           <div className="text-5xl mb-5">✉</div>
           <h2 className="text-lg font-medium text-neutral-900 mb-3">Vérifiez vos emails</h2>
-          <p className="text-sm text-neutral-500 leading-relaxed mb-2">
-            Un email de confirmation vous a été envoyé.<br />
-            Cliquez sur le lien pour activer votre compte.
-          </p>
+          {status === 'mailerror' ? (
+            <p className="text-sm text-red-600 leading-relaxed mb-2">
+              Votre compte est créé, mais l&apos;email de confirmation n&apos;a pas pu être envoyé.<br />
+              Réessayez dans quelques minutes avec le formulaire ci-dessous.
+            </p>
+          ) : (
+            <p className="text-sm text-neutral-500 leading-relaxed mb-2">
+              Un email de confirmation vous a été envoyé.<br />
+              Cliquez sur le lien pour activer votre compte.
+            </p>
+          )}
           <p className="text-xs text-neutral-400">Pensez à vérifier vos spams.</p>
         </div>
 

@@ -1,8 +1,9 @@
-import { cookies } from 'next/headers';
 import { redirect, notFound } from 'next/navigation';
-import { verifySession, SESSION_COOKIE } from '@/lib/auth';
+import { verifySignedValue } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/session';
 import { getOrderById } from '@/lib/order-store';
 import PrintButton from './PrintButton';
+import { LEGAL } from '@/lib/legal';
 
 function eur(n: number) {
   return n.toFixed(2).replace('.', ',') + ' €';
@@ -12,17 +13,33 @@ function pad(n: number) {
   return String(n).padStart(7, '0');
 }
 
-export default async function FacturePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function FacturePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ t?: string }>;
+}) {
   const { id } = await params;
+  const { t } = await searchParams;
 
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
-  const session = token ? verifySession(token) : null;
-  if (!session) redirect('/compte/connexion');
+  // Lien signé envoyé dans l'email de facture : consultable sans connexion (commandes invité)
+  const hasSignedLink = verifySignedValue('invoice', id, t);
+
+  const current = hasSignedLink ? null : await getCurrentUser();
+  if (!current && !hasSignedLink) redirect('/compte/connexion');
 
   const order = await getOrderById(id);
   if (!order) notFound();
-  if (order.userId && order.userId !== session.userId) notFound();
+
+  if (!hasSignedLink) {
+    const { session, user } = current!;
+    const isOwner = !!order.userId && order.userId === session.userId;
+    // Commande passée en invité : visible par le compte vérifié qui possède le même email
+    const isGuestOrderOfUser = !order.userId && !!user.emailVerified && order.customer.email.toLowerCase() === user.email.toLowerCase();
+    const isAdmin = user.role === 'admin' && !!user.emailVerified;
+    if (!isOwner && !isGuestOrderOfUser && !isAdmin) notFound();
+  }
 
   const dateStr = new Date(order.createdAt).toLocaleDateString('fr-FR', {
     day: 'numeric', month: 'long', year: 'numeric',
@@ -57,14 +74,17 @@ export default async function FacturePage({ params }: { params: Promise<{ id: st
         {/* En-tête */}
         <div className="flex justify-between items-start mb-8">
           <div>
-            <p className="text-2xl font-bold text-neutral-900 mb-1">Lumière</p>
-            <p className="text-xs text-neutral-400">Bougies artisanales naturelles</p>
-            <p className="text-xs text-neutral-400">contact@lumiere-bougies.fr</p>
+            {/* Identité du vendeur — mentions obligatoires (art. L441-9 C. com., art. 242 nonies A ann. II CGI) */}
+            <p className="text-2xl font-bold text-neutral-900 mb-1">{LEGAL.tradeName}</p>
+            <p className="text-xs text-neutral-500">{LEGAL.ownerName} — EI</p>
+            <p className="text-xs text-neutral-400">{LEGAL.address}</p>
+            <p className="text-xs text-neutral-400">SIRET : {LEGAL.siret}</p>
+            <p className="text-xs text-neutral-400">{LEGAL.email}</p>
           </div>
           <div className="text-right">
             <p className="text-2xl font-bold text-neutral-900 mb-1">FACTURE</p>
             <p className="text-xs text-neutral-500">N° {pad(order.orderNumber)}</p>
-            <p className="text-xs text-neutral-500">Date : {dateStr}</p>
+            <p className="text-xs text-neutral-500">Date de facture et de vente : {dateStr}</p>
           </div>
         </div>
 
@@ -136,7 +156,7 @@ export default async function FacturePage({ params }: { params: Promise<{ id: st
         {/* Pied de page */}
         <hr className="border-neutral-100 mt-10 mb-4" />
         <p className="text-center text-[10px] text-neutral-400">
-          Lumière Bougies — TVA non applicable, art. 293 B du CGI — Merci pour votre commande !
+          {LEGAL.tradeName} — {LEGAL.vatMention} — Paiement reçu par carte bancaire le {dateStr} — Merci pour votre commande !
         </p>
       </div>
     </>

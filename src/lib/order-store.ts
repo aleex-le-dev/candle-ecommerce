@@ -1,3 +1,4 @@
+import { isValidObjectId } from 'mongoose';
 import dbConnect from './mongodb';
 import OrderModel from './models/Order';
 import CounterModel from './models/Counter';
@@ -6,7 +7,7 @@ async function nextOrderNumber(): Promise<number> {
   const counter = await CounterModel.findOneAndUpdate(
     { _id: 'orderNumber' },
     { $inc: { seq: 1 } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
   return counter.seq;
 }
@@ -43,6 +44,8 @@ export interface Order {
   promoCode: string;
   status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
   stripeSessionId?: string;
+  cgvAcceptedAt?: Date | string;
+  cgvVersion?: string;
   createdAt: string;
 }
 
@@ -54,6 +57,7 @@ function serialize(doc: any): Order {
   return {
     _id: doc._id.toString(),
     orderNumber: doc.orderNumber ?? 0,
+    userId: doc.userId ?? '',
     customer: {
       prenom: doc.customer?.prenom ?? '',
       nom: doc.customer?.nom ?? '',
@@ -89,6 +93,7 @@ export async function getAllOrders(): Promise<Order[]> {
 }
 
 export async function getOrderById(id: string): Promise<Order | null> {
+  if (!isValidObjectId(id)) return null;
   await dbConnect();
   const doc = await OrderModel.findById(id).lean();
   return doc ? serialize(doc) : null;
@@ -102,7 +107,8 @@ export async function createOrder(data: Omit<Order, '_id' | 'createdAt' | 'order
 }
 
 export async function updateOrderStatus(id: string, status: Order['status']): Promise<Order | null> {
+  if (!isValidObjectId(id)) return null;
   await dbConnect();
-  const doc = await OrderModel.findByIdAndUpdate(id, { status }, { new: true }).lean();
+  const doc = await OrderModel.findByIdAndUpdate(id, { status }, { returnDocument: 'after' }).lean();
   return doc ? serialize(doc) : null;
 }

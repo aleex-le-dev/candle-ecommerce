@@ -1,32 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { baseUrl } from '@/lib/site';
+import mongoose from 'mongoose';
 import dbConnect from '@/lib/mongodb';
 import UserModel from '@/lib/models/User';
-import { createSession, SESSION_COOKIE } from '@/lib/auth';
+import { createSession, SESSION_COOKIE, sessionCookieOptions } from '@/lib/auth';
+import { hashToken, isTokenFormat } from '@/lib/tokens';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token');
-  if (!token) return NextResponse.redirect(new URL('/compte/connexion?error=magic', req.url));
+  const fail = () => NextResponse.redirect(new URL('/compte/connexion?error=magic', baseUrl()));
+  if (!isTokenFormat(token)) return fail();
 
   try {
     await dbConnect();
-    const user = await UserModel.findOne({ loginToken: token });
+    // Consommation atomique : le lien ne peut servir qu'une fois, même en cas de double clic
+    const user = await UserModel.findOneAndUpdate(
+      { loginToken: hashToken(token), loginTokenExp: mongoose.trusted({ $gt: new Date() }) },
+      { $set: { loginToken: '', loginTokenExp: null, lastLoginAt: new Date() } },
+      { returnDocument: 'after' },
+    );
+    if (!user) return fail();
 
-    if (!user || !user.loginTokenExp || user.loginTokenExp < new Date()) {
-      return NextResponse.redirect(new URL('/compte/connexion?error=magic', req.url));
-    }
-
-    user.loginToken = '';
-    user.loginTokenExp = null;
-    await user.save();
-
-    const session = createSession({ userId: user._id.toString(), name: user.name, email: user.email });
-    const response = NextResponse.redirect(new URL('/compte', req.url));
-    response.cookies.set(SESSION_COOKIE, session, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
+    const session = createSession({ userId: user._id.toString(), name: user.name, email: user.email, sv: user.sessionVersion ?? 0 });
+    const response = NextResponse.redirect(new URL('/compte', baseUrl()));
+    response.cookies.set(SESSION_COOKIE, session, sessionCookieOptions());
     return response;
-  } catch (err: any) {
-    console.error('Magic link error:', err.message);
-    return NextResponse.redirect(new URL('/compte/connexion?error=magic', req.url));
+  } catch (err) {
+    console.error('Magic link error:', err instanceof Error ? err.message : err);
+    return fail();
   }
 }

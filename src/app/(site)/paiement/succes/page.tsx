@@ -20,19 +20,27 @@ function SuccesContent() {
     if (!sessionId || confirmed.current) return;
     confirmed.current = true;
 
-    fetch(`/api/stripe/confirm?session_id=${sessionId}`)
-      .then(r => r.json())
-      .then(data => {
+    // Le webhook Stripe peut être en train de créer la commande : on réessaie quelques fois
+    const confirm = async (attempt = 0): Promise<void> => {
+      try {
+        const res = await fetch(`/api/stripe/confirm?session_id=${encodeURIComponent(sessionId)}`);
+        const data = await res.json();
         if (data.orderNumber) {
           setOrderNumber(data.orderNumber);
           setStatus('success');
           // Vider le panier
           items.forEach(i => removeItem(i._id));
+        } else if (data.processing && attempt < 5) {
+          await new Promise(r => setTimeout(r, 2000));
+          return confirm(attempt + 1);
         } else {
           setStatus('error');
         }
-      })
-      .catch(() => setStatus('error'));
+      } catch {
+        setStatus('error');
+      }
+    };
+    confirm();
   }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (status === 'loading') {

@@ -28,6 +28,7 @@ interface UserInfo {
   userId: string;
   name: string;
   email: string;
+  pendingEmail: string;
   telephone: string;
   adresse: string;
   cp: string;
@@ -60,10 +61,18 @@ export default function CompteClient({ user, orders }: { user: UserInfo; orders:
     pays: user.pays,
   });
   const [sidebarName, setSidebarName] = useState(user.name);
-  const [sidebarEmail, setSidebarEmail] = useState(user.email);
+  const [sidebarEmail] = useState(user.email);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [error, setError] = useState('');
+  const emailParam = searchParams.get('email');
+  // Lien de changement d'email expiré ou déjà utilisé
+  const [error, setError] = useState(emailParam === 'invalid' ? 'Le lien de confirmation est invalide ou a expiré.' : '');
+  const [info, setInfo] = useState(
+    emailParam === 'updated' ? 'Votre nouvelle adresse email est confirmée.'
+    : emailParam === 'invalid' ? ''
+    : user.pendingEmail ? `Un lien de confirmation a été envoyé à ${user.pendingEmail}. Votre adresse actuelle reste active en attendant.`
+    : ''
+  );
   const [cookiePrefs, setCookiePrefs] = useState<CookieConsent>(() => getConsent() ?? { essential: true, analytics: false, marketing: false });
   const [cookieSaved, setCookieSaved] = useState(false);
 
@@ -78,6 +87,29 @@ export default function CompteClient({ user, orders }: { user: UserInfo; orders:
     window.location.href = '/';
   };
 
+  // Droit à l'effacement (RGPD art. 17)
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const handleDeleteAccount = async () => {
+    if (deleteConfirm !== 'SUPPRIMER') return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const res = await fetch('/api/auth/me', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm: 'SUPPRIMER' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error);
+      window.location.href = '/?compte=supprime';
+    } catch (err) {
+      setDeleteError((err instanceof Error && err.message) || 'Erreur lors de la suppression');
+      setDeleting(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -89,14 +121,19 @@ export default function CompteClient({ user, orders }: { user: UserInfo; orders:
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      if (!res.ok) throw new Error();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
       const fullName = [form.prenom, form.nom].filter(Boolean).join(' ');
       if (fullName) setSidebarName(fullName);
-      if (form.email) setSidebarEmail(form.email);
-    } catch {
-      setError('Erreur lors de la sauvegarde');
+      if (data.emailPending) {
+        // L'email ne change qu'après confirmation : on réaffiche l'adresse actuelle
+        setInfo(`Un lien de confirmation a été envoyé à ${form.email}. Votre adresse actuelle reste active en attendant.`);
+        setForm(f => ({ ...f, email: sidebarEmail }));
+      }
+    } catch (err) {
+      setError((err instanceof Error && err.message) || 'Erreur lors de la sauvegarde');
     } finally {
       setSaving(false);
     }
@@ -309,6 +346,7 @@ export default function CompteClient({ user, orders }: { user: UserInfo; orders:
                   </div>
 
                   {error && <p className="text-red-500 text-sm">{error}</p>}
+                  {info && <p className="text-emerald-700 text-sm">{info}</p>}
 
                   <div className="flex items-center gap-4 pt-2">
                     <button
@@ -323,6 +361,51 @@ export default function CompteClient({ user, orders }: { user: UserInfo; orders:
                   </div>
                 </form>
               </div>
+
+              {/* ── Mes données (RGPD) ── */}
+              <div className="mt-8 border border-neutral-200 bg-white p-6 space-y-6">
+                <div>
+                  <h3 className="text-sm font-medium text-neutral-900 mb-1">Mes données personnelles</h3>
+                  <p className="text-xs text-neutral-500 mb-3">
+                    Téléchargez l&apos;ensemble des données associées à votre compte (profil et commandes) au format JSON.
+                  </p>
+                  {/* Lien vers une route API de téléchargement (pas une page) : <a> est voulu */}
+                  {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                  <a
+                    href="/api/auth/me/export"
+                    className="inline-block border border-neutral-900 text-neutral-900 px-6 py-2.5 text-xs uppercase tracking-widest hover:bg-neutral-900 hover:text-white transition-colors"
+                  >
+                    Télécharger mes données
+                  </a>
+                </div>
+
+                <div className="pt-6 border-t border-neutral-100">
+                  <h3 className="text-sm font-medium text-red-600 mb-1">Supprimer mon compte</h3>
+                  <p className="text-xs text-neutral-500 mb-3">
+                    Votre compte et vos informations de profil seront définitivement supprimés. Vos factures sont
+                    conservées 10 ans, comme l&apos;impose la loi, mais ne seront plus rattachées à un compte.
+                    Tapez <strong>SUPPRIMER</strong> pour confirmer.
+                  </p>
+                  <div className="flex flex-wrap gap-3 items-center">
+                    <input
+                      type="text"
+                      value={deleteConfirm}
+                      onChange={e => setDeleteConfirm(e.target.value)}
+                      aria-label="Tapez SUPPRIMER pour confirmer"
+                      className="border border-neutral-200 px-3 py-2 text-sm w-40 focus:outline-none focus:border-red-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleDeleteAccount}
+                      disabled={deleteConfirm !== 'SUPPRIMER' || deleting}
+                      className="bg-red-600 text-white px-6 py-2.5 text-xs uppercase tracking-widest hover:bg-red-700 transition-colors disabled:opacity-40"
+                    >
+                      {deleting ? 'Suppression…' : 'Supprimer définitivement'}
+                    </button>
+                  </div>
+                  {deleteError && <p className="text-red-500 text-sm mt-2">{deleteError}</p>}
+                </div>
+              </div>
             </>
           )}
           {/* ── Cookies ── */}
@@ -336,8 +419,8 @@ export default function CompteClient({ user, orders }: { user: UserInfo; orders:
                 <div className="space-y-0 mb-8">
                   {([
                     { key: 'essential' as keyof CookieConsent, label: 'Essentiels', desc: 'Authentification, panier, session. Nécessaires au fonctionnement du site.', locked: true },
-                    { key: 'analytics' as keyof CookieConsent, label: 'Analytiques', desc: 'Mesure d\'audience et statistiques de navigation anonymisées.', locked: false },
-                    { key: 'marketing' as keyof CookieConsent, label: 'Marketing', desc: 'Personnalisation des publicités et suivi des conversions.', locked: false },
+                    { key: 'analytics' as keyof CookieConsent, label: 'Mesure d\'audience', desc: 'Statistiques de fréquentation. Aucun outil de ce type n\'est utilisé actuellement : votre choix sera appliqué si nous en ajoutons.', locked: false },
+                    { key: 'marketing' as keyof CookieConsent, label: 'Publicité', desc: 'Publicités personnalisées. Aucun outil de ce type n\'est utilisé actuellement : votre choix sera appliqué si nous en ajoutons.', locked: false },
                   ]).map(({ key, label, desc, locked }) => (
                     <div key={key} className="flex items-center gap-6 py-5 border-b border-neutral-100 last:border-0">
                       <div className="flex-1 min-w-0">

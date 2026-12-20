@@ -5,7 +5,7 @@ import ChatWidget from '@/components/ChatWidget';
 import { CartProvider } from '@/lib/cart-context';
 import { WishlistProvider } from '@/lib/wishlist-context';
 import { AuthProvider } from '@/lib/auth-context';
-import { verifySession, SESSION_COOKIE } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/session';
 import { cookies } from 'next/headers';
 
 export default async function SiteLayout({
@@ -16,14 +16,17 @@ export default async function SiteLayout({
   const cookieStore = await cookies();
   const cartCookie = cookieStore.get('lumiere-cart')?.value;
   const wishlistCookie = cookieStore.get('lumiere-wishlist')?.value;
-  const sessionCookie = cookieStore.get(SESSION_COOKIE)?.value;
 
   let initialCart = [];
   let initialWishlist = [];
   try { if (cartCookie) initialCart = JSON.parse(decodeURIComponent(cartCookie)); } catch {}
   try { if (wishlistCookie) initialWishlist = JSON.parse(decodeURIComponent(wishlistCookie)); } catch {}
 
-  const user = sessionCookie ? verifySession(sessionCookie) : null;
+  // Session vérifiée en base (une session révoquée n'apparaît pas connectée)
+  const current = await getCurrentUser().catch(() => null);
+  const user = current
+    ? { userId: current.session.userId, name: current.user.name, email: current.user.email }
+    : null;
 
   return (
     <AuthProvider user={user}>
@@ -36,7 +39,8 @@ export default async function SiteLayout({
             </main>
             <Footer />
             <CookieBanner />
-            <ChatWidget />
+            {/* Chatbot affiché seulement si la clé Groq est configurée */}
+            {process.env.GROQ_API_KEY ? <ChatWidget /> : null}
           </div>
         </WishlistProvider>
       </CartProvider>

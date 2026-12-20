@@ -1,3 +1,4 @@
+import { isValidObjectId } from 'mongoose';
 import dbConnect from './mongodb';
 import PromoModel from './models/Promo';
 
@@ -12,6 +13,9 @@ export interface PromoCode {
   expiresAt?: string;
   createdAt: string;
 }
+
+/** Données d'écriture : la date d'expiration est un Date (ou null = pas d'expiration). */
+export type PromoInput = Omit<PromoCode, '_id' | 'createdAt' | 'expiresAt'> & { expiresAt?: Date | null };
 
 function serialize(doc: any): PromoCode {
   return {
@@ -39,19 +43,22 @@ export async function getPromoByCode(code: string): Promise<PromoCode | null> {
   return doc ? serialize(doc) : null;
 }
 
-export async function createPromo(data: Omit<PromoCode, '_id' | 'createdAt'>): Promise<PromoCode> {
+export async function createPromo(data: PromoInput): Promise<PromoCode> {
   await dbConnect();
-  const doc = await PromoModel.create(data);
+  // new + save plutôt que create() : contourne un bug de typage de Mongoose 9.13 sur create()
+  const doc = await new PromoModel({ ...data, expiresAt: data.expiresAt ?? undefined }).save();
   return serialize(doc);
 }
 
-export async function updatePromo(id: string, data: Partial<PromoCode>): Promise<PromoCode | null> {
+export async function updatePromo(id: string, data: Partial<PromoInput>): Promise<PromoCode | null> {
+  if (!isValidObjectId(id)) return null;
   await dbConnect();
-  const doc = await PromoModel.findByIdAndUpdate(id, data, { new: true }).lean();
+  const doc = await PromoModel.findByIdAndUpdate(id, data, { returnDocument: 'after' }).lean();
   return doc ? serialize(doc) : null;
 }
 
 export async function deletePromo(id: string): Promise<boolean> {
+  if (!isValidObjectId(id)) return false;
   await dbConnect();
   const result = await PromoModel.findByIdAndDelete(id);
   return !!result;

@@ -1,3 +1,4 @@
+import { isValidObjectId } from 'mongoose';
 import dbConnect from './mongodb';
 import ValeurModel from './models/Valeur';
 
@@ -28,6 +29,7 @@ export async function getAllValeurs(): Promise<Valeur[]> {
 }
 
 export async function getValeurById(id: string): Promise<Valeur | null> {
+  if (!isValidObjectId(id)) return null;
   await dbConnect();
   const doc = await ValeurModel.findById(id).lean();
   return doc ? serialize(doc) : null;
@@ -40,12 +42,14 @@ export async function createValeur(data: Omit<Valeur, '_id' | 'createdAt'>): Pro
 }
 
 export async function updateValeur(id: string, data: Partial<Valeur>): Promise<Valeur | null> {
+  if (!isValidObjectId(id)) return null;
   await dbConnect();
-  const doc = await ValeurModel.findByIdAndUpdate(id, data, { new: true }).lean();
+  const doc = await ValeurModel.findByIdAndUpdate(id, data, { returnDocument: 'after' }).lean();
   return doc ? serialize(doc) : null;
 }
 
 export async function deleteValeur(id: string): Promise<boolean> {
+  if (!isValidObjectId(id)) return false;
   await dbConnect();
   const result = await ValeurModel.findByIdAndDelete(id);
   return !!result;

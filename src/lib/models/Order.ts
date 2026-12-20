@@ -27,6 +27,15 @@ const OrderSchema = new Schema({
   promoCode:  { type: String, default: '' },
   status:          { type: String, enum: ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'refunded'], default: 'confirmed' },
   stripeSessionId: { type: String, default: '' },
+  // Preuve de l'acceptation des CGV (date et version des CGV acceptées)
+  cgvAcceptedAt:   { type: Date, default: null },
+  cgvVersion:      { type: String, default: '' },
 }, { timestamps: true });
+
+// Garde-fou contre les doublons : une session Stripe ne peut produire qu'une commande
+OrderSchema.index(
+  { stripeSessionId: 1 },
+  { unique: true, partialFilterExpression: { stripeSessionId: { $type: 'string', $gt: '' } } },
+);
 
 export default mongoose.models.Order ?? mongoose.model('Order', OrderSchema);

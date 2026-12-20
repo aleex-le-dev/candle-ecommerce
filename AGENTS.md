@@ -35,7 +35,18 @@ SMTP_USER=...
 SMTP_PASS=...
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
 GROQ_API_KEY=gsk_...
+AUTH_SECRET=...            # ≥ 32 caractères, obligatoire en production (signe les sessions)
+TRUSTED_PROXY_HOPS=1       # hors Vercel : nombre de proxys de confiance devant l'app (calcul de l'IP client)
+STRIPE_SECRET_KEY=sk_...
+STRIPE_WEBHOOK_SECRET=whsec_...   # webhook Stripe → /api/stripe/webhook
 ```
+
+## Déploiement
+
+Hébergement Plesk (PulseHeberg) avec Node.js : `npm run deploy` (`scripts/deploy.mjs`).
+- Build `output: "standalone"` → envoi FTPS incrémental de `.next/standalone` dans `/app`, puis redémarrage via `tmp/restart.txt`.
+- Identifiants FTP dans `.env.deploy` (non versionné). Les secrets de l'app sont définis dans Plesk > Node.js > variables d'environnement, jamais envoyés en fichier.
+- Réglages Plesk : Application root `…/app`, Document root `…/app/public`, Startup file `server.js`, mode production, Node ≥ 20.9.
 
 ## Architecture des routes
 
@@ -66,14 +77,19 @@ GROQ_API_KEY=gsk_...
 - `/api/categories` — CRUD catégories (sync automatique depuis les produits existants au GET)
 - `/api/promos` + `/api/promos/validate` — Codes promo
 - `/api/histoire`, `/api/valeurs` — Contenu éditorial
-- `/api/orders` — Commandes
+- `/api/orders` — Liste des commandes (admin). Aucune création ici : les commandes naissent uniquement de `/api/stripe/webhook` ou `/api/stripe/confirm`
+- `/api/stripe/checkout` — Crée la session Stripe ; **prix, promo et livraison recalculés côté serveur** (le client n'envoie que `_id` + `qty`)
+- `/api/stripe/webhook` — `checkout.session.completed` → commande (via `src/lib/finalize-order.ts`)
+- `/api/stripe/confirm` — Même finalisation, appelée par `/paiement/succes` (le premier arrivé crée la commande)
+- `/api/seed` — POST, admin, **désactivé en production**
 - `/api/admin/counts` — Compteurs sidebar admin (products, promos, histoire, valeurs, categories)
 - `/api/auth/login` — Envoi magic link (pas de mot de passe)
 - `/api/auth/magic` — Validation magic link → session
 - `/api/auth/register` — Création compte + email de vérification
 - `/api/auth/verify` — Validation token email
 - `/api/auth/resend-verification` — Renvoyer l'email de vérification
-- `/api/auth/me` — GET profil / PUT mise à jour profil
+- `/api/auth/me` — GET profil / PUT mise à jour profil (un changement d'email envoie un lien de confirmation à la nouvelle adresse)
+- `/api/auth/confirm-email` — Applique le changement d'email après clic sur le lien
 - `/api/auth/logout` — Supprime la session
 - `/api/auth/google` — Initie OAuth Google
 - `/api/auth/google/callback` — Callback OAuth Google
@@ -95,7 +111,7 @@ Sessions : token HMAC stocké en cookie HttpOnly `lumiere-session`. `src/lib/aut
 
 ## Modèles Mongoose (`src/lib/models/`)
 
-- `User` — name, email, googleId, emailVerified, verifyToken, loginToken, loginTokenExp, telephone, adresse, cp, ville, pays
+- `User` — name, email, googleId, emailVerified, verifyToken, verifyTokenExp, loginToken, loginTokenExp, pendingEmail, emailChangeToken, emailChangeExp, telephone, adresse, cp, ville, pays, **role** (`user` | `admin`)
 - `Product` — name, category, price, description, details, variables[], image, gallery[], stock, featured
 - `Category` — name (unique)
 - `Promo` — code, type (percent|fixed), value, minOrder, active, expiresAt
@@ -140,6 +156,30 @@ productUrl(cat, name)  // "/florale/fleur-de-lavande"
 
 CSS custom properties dans `src/app/globals.css`, activées via `data-admin-theme="dark|light"` sur le div racine (`AdminShell.tsx`). Ne pas utiliser de classes Tailwind classiques dans l'admin — toujours utiliser `var(--adm-*)`.
 
+## Sécurité (à respecter)
+
+- **Admin** : chaque Route Handler admin ou d'écriture commence par `const denied = await requireAdmin(); if (denied) return denied;` (`src/lib/admin-auth.ts`). Le rôle est relu en base à chaque requête ; le layout `/admin` n'est qu'une barrière d'affichage. Pour nommer un admin : `role: "admin"` sur l'utilisateur dans MongoDB.
+- **Validation** : corps de requête admin validés par les schémas zod de `src/lib/validation.ts` via `parseBody()` (champs inconnus ignorés).
+- **Rate limiting** : `src/lib/rate-limit.ts` (collection `rate_limits`, TTL) sur login, inscription, renvoi de vérification, chat, checkout, validation de promo.
+- **Emails** : toute donnée utilisateur insérée dans un email passe par `escapeHtml()` (`src/lib/site.ts`).
+- **Factures** : visibles par le propriétaire, l'admin, le compte au même email (commande invité) ou via le lien signé de l'email (`invoiceUrl()`).
+- **Sessions** : expirent après 30 jours (`exp` dans le payload) ; cookie via `sessionCookieOptions()` (Secure en production).
+- **Erreurs** : ne jamais renvoyer `err.message` au client ; logger côté serveur et répondre un message générique.
+- **Sessions (DAL)** : pour lire l'utilisateur connecté, utiliser `getCurrentUser()` (`src/lib/session.ts`), qui vérifie la signature ET la version de session en base. `verifySession()` seul ne suffit pas (pas de révocation). La déconnexion incrémente `User.sessionVersion` (révoque toutes les sessions du compte).
+- **Jetons** (lien magique, vérification, changement d'email) : générés par `newToken()`, seul le hash SHA-256 est stocké ; recherche via `hashToken()` après `isTokenFormat()` (`src/lib/tokens.ts`).
+- **Injection NoSQL** : `sanitizeFilter` est activé globalement (`src/lib/mongodb.ts`). Un opérateur voulu dans un filtre Mongoose doit être enveloppé : `mongoose.trusted({ $in: [...] })`.
+- **Proxy** (`src/proxy.ts`) : CSP stricte avec nonce sur les pages (rendu dynamique forcé par `connection()` dans le root layout ; ne pas ajouter de script inline sans nonce) et vérification de l'en-tête Origin sur les requêtes API mutantes.
+- **IP client** : toujours via `clientIp()` (`src/lib/rate-limit.ts`), jamais en lisant X-Forwarded-For directement.
+
+## Conformité légale (à respecter)
+
+- **Source unique** : `src/lib/legal.ts` (identité du vendeur, hébergeur, médiateur, livraison, rétractation). Pages légales, factures, emails, chatbot et fiches produits la lisent : ne jamais recopier ces informations en dur. Les champs « À COMPLÉTER » déclenchent un bandeau d'avertissement sur les pages légales.
+- Toute modification des frais/délais de livraison doit passer par `src/lib/pricing.ts` + `LEGAL.shipping` (CGV, chatbot et calcul restent alors alignés). Mettre à jour `LEGAL.lastUpdate` à chaque changement des CGV : la version acceptée est enregistrée sur chaque commande (`cgvVersion`, `cgvAcceptedAt`).
+- L'encadré des garanties (`src/components/legal/GarantiesLegales.tsx`) est un texte réglementaire : ne pas le reformuler.
+- Bouton de commande : libellé « Commander avec obligation de paiement » (art. L221-14), ne pas modifier.
+- Ajout d'un outil de mesure d'audience ou publicitaire : le charger uniquement si `getConsent()` l'autorise (`src/lib/cookies-consent.ts`), et mettre à jour la politique de confidentialité et le bandeau.
+- Nouveau sous-traitant recevant des données personnelles : l'ajouter à la politique de confidentialité.
+
 ## Pièges connus
 
 - **`dbConnect()`** retourne la connexion Mongoose, pas `{ db }`. Pour le driver natif : `mongoose.connection.db!`
@@ -147,4 +187,6 @@ CSS custom properties dans `src/app/globals.css`, activées via `data-admin-them
 - **Modèle User** : utilise `delete (mongoose.models as any).User` pour éviter les conflits de cache en dev lors des changements de schéma
 - **Catégories** : le GET `/api/categories` sync automatiquement les catégories issues des produits existants vers la collection `categories`
 - **Sidebar admin** : ne jamais copier la sidebar dans une nouvelle page, toujours importer `AdminSidebar`
+- **Mongoose 9.13** : `Model.create()` a un bug de typage sur certains schémas → utiliser `new Model(data).save()` ; `{ new: true }` est déprécié → `{ returnDocument: 'after' }`
 - **`next/image`** : vérifier la config `remotePatterns` dans `next.config.ts` avant d'ajouter des images externes
+- **Redirections** : construire les URL absolues avec `baseUrl()` (`src/lib/site.ts`), jamais avec `req.url` : derrière Passenger (Plesk), `req.url` vaut `http://0.0.0.0:3000/...`

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getArticleById, updateArticle, deleteArticle } from '@/lib/histoire-store';
+import { requireAdmin } from '@/lib/admin-auth';
+import { parseBody, articleSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,10 +13,15 @@ export async function GET(_req: NextRequest, ctx: RouteContext<'/api/histoire/[i
 }
 
 export async function PUT(req: NextRequest, ctx: RouteContext<'/api/histoire/[id]'>) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
+  const { data, error } = await parseBody(req, articleSchema.partial());
+  if (error) return error;
+
   try {
     const { id } = await ctx.params;
-    const body = await req.json();
-    const updated = await updateArticle(id, body);
+    const updated = await updateArticle(id, data);
     if (!updated) return NextResponse.json({ error: 'Article introuvable' }, { status: 404 });
     return NextResponse.json(updated);
   } catch {
@@ -23,6 +30,9 @@ export async function PUT(req: NextRequest, ctx: RouteContext<'/api/histoire/[id
 }
 
 export async function DELETE(_req: NextRequest, ctx: RouteContext<'/api/histoire/[id]'>) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   const { id } = await ctx.params;
   const success = await deleteArticle(id);
   if (!success) return NextResponse.json({ error: 'Article introuvable' }, { status: 404 });

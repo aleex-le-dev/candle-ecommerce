@@ -1,3 +1,4 @@
+import { isValidObjectId } from 'mongoose';
 import dbConnect from './mongodb';
 import ProductModel from './models/Product';
 
@@ -40,6 +41,7 @@ export async function getAllProducts(): Promise<Product[]> {
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
+  if (!isValidObjectId(id)) return null;
   await dbConnect();
   const doc = await ProductModel.findById(id).lean();
   return doc ? serialize(doc) : null;
@@ -62,12 +64,14 @@ export async function createProduct(data: Omit<Product, '_id' | 'createdAt'>): P
 }
 
 export async function updateProduct(id: string, data: Partial<Product>): Promise<Product | null> {
+  if (!isValidObjectId(id)) return null;
   await dbConnect();
-  const doc = await ProductModel.findByIdAndUpdate(id, data, { new: true }).lean();
+  const doc = await ProductModel.findByIdAndUpdate(id, data, { returnDocument: 'after' }).lean();
   return doc ? serialize(doc) : null;
 }
 
 export async function deleteProduct(id: string): Promise<boolean> {
+  if (!isValidObjectId(id)) return false;
   await dbConnect();
   const result = await ProductModel.findByIdAndDelete(id);
   return !!result;

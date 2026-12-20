@@ -1,39 +1,88 @@
 import nodemailer from 'nodemailer';
+import { baseUrl, CONTACT_EMAIL, escapeHtml as e } from './site';
+import { signValue } from './auth';
+import { LEGAL } from './legal';
+
+const SMTP_PORT = Number(process.env.SMTP_PORT) || 587;
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
-  port: Number(process.env.SMTP_PORT) || 587,
-  secure: false,
+  port: SMTP_PORT,
+  secure: SMTP_PORT === 465, // 465 = TLS implicite ; 587 = STARTTLS
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
   },
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 20_000,
 });
+
+/** Vrai si les identifiants SMTP sont définis (sinon aucun email ne peut partir). */
+export function mailConfigured(): boolean {
+  return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+/** Message affiché au client quand un email n'a pas pu partir. */
+export const MAIL_FAILED_MESSAGE =
+  "L'email n'a pas pu être envoyé. Réessayez dans quelques minutes ou contactez-nous.";
+
+type MailOptions = Parameters<typeof transporter.sendMail>[0];
+
+// Point d'envoi unique : échoue tout de suite si le SMTP n'est pas configuré
+// (l'appelant doit alors prévenir l'utilisateur au lieu d'annoncer un envoi).
+async function sendMail(options: MailOptions) {
+  if (!mailConfigured()) throw new Error('SMTP non configuré (SMTP_USER / SMTP_PASS)');
+  return transporter.sendMail(options);
+}
+
+const FROM = () => `"Lumière" <${process.env.SMTP_USER}>`;
 
 const baseStyle = `font-family: Georgia, serif; max-width: 520px; margin: 0 auto; padding: 40px 24px; color: #171717;`;
 const btnStyle = `display: inline-block; background: #171717; color: #fff; text-decoration: none; padding: 14px 32px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;`;
 const footerStyle = `font-size: 12px; color: #999; margin-top: 32px; line-height: 1.6;`;
 
+// Toutes les données saisies par les utilisateurs (nom, adresse, nom de produit…) sont échappées avec e().
+// `intro` est du texte fixe : seules ses parties dynamiques doivent être échappées par l'appelant.
 function header(name: string, intro: string) {
   return `
     <div style="${baseStyle}">
       <h1 style="font-size: 28px; font-weight: normal; margin-bottom: 8px;">Lumière</h1>
       <div style="width: 40px; height: 1px; background: #ccc; margin-bottom: 32px;"></div>
-      <p style="font-size: 15px; line-height: 1.6; margin-bottom: 8px;">Bonjour ${name},</p>
+      <p style="font-size: 15px; line-height: 1.6; margin-bottom: 8px;">Bonjour ${e(name)},</p>
       <p style="font-size: 15px; line-height: 1.6; margin-bottom: 32px; color: #555;">${intro}</p>
   `;
 }
 
+/** Lien vers la facture en ligne, signé pour être consultable sans connexion (commandes invité). */
+export function invoiceUrl(orderId: string): string {
+  return `${baseUrl()}/facture/${orderId}?t=${signValue('invoice', orderId)}`;
+}
+
 export async function sendVerificationEmail(to: string, name: string, token: string) {
-  const link = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/auth/verify?token=${token}`;
-  await transporter.sendMail({
-    from: `"Lumière" <${process.env.SMTP_USER}>`,
+  const link = `${baseUrl()}/api/auth/verify?token=${encodeURIComponent(token)}`;
+  await sendMail({
+    from: FROM(),
     to,
     subject: 'Confirmez votre adresse email — Lumière',
     html: `
       ${header(name, 'Merci de vous être inscrit. Cliquez sur le bouton ci-dessous pour confirmer votre adresse email et activer votre compte.')}
       <a href="${link}" style="${btnStyle}">Confirmer mon email</a>
       <p style="${footerStyle}">Ce lien est valable 24 heures. Si vous n'avez pas créé de compte, ignorez cet email.</p>
+    </div>`,
+  });
+}
+
+export async function sendEmailChangeEmail(to: string, name: string, token: string) {
+  const link = `${baseUrl()}/api/auth/confirm-email?token=${encodeURIComponent(token)}`;
+  await sendMail({
+    from: FROM(),
+    to,
+    subject: 'Confirmez votre nouvelle adresse email — Lumière',
+    html: `
+      ${header(name, 'Vous avez demandé à utiliser cette adresse pour votre compte Lumière. Cliquez sur le bouton ci-dessous pour confirmer le changement.')}
+      <a href="${link}" style="${btnStyle}">Confirmer cette adresse</a>
+      <p style="${footerStyle}">Ce lien expire dans 24 heures. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre adresse actuelle reste inchangée.</p>
     </div>`,
   });
 }
@@ -50,36 +99,36 @@ export async function sendInvoiceEmail(to: string, order: {
   promoCode: string;
   _id: string;
 }) {
-  const base = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
   const num = String(order.orderNumber).padStart(7, '0');
   const date = new Date(order.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   const eur = (n: number) => n.toFixed(2).replace('.', ',') + ' €';
   const name = `${order.customer.prenom} ${order.customer.nom}`;
+  const c = order.customer;
 
   const rows = order.items.map(i => `
     <tr>
-      <td style="padding: 10px 8px; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #333;">${i.name}</td>
-      <td style="padding: 10px 8px; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #777; text-align: center;">${i.qty}</td>
+      <td style="padding: 10px 8px; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #333;">${e(i.name)}</td>
+      <td style="padding: 10px 8px; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #777; text-align: center;">${Number(i.qty)}</td>
       <td style="padding: 10px 8px; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #777; text-align: right;">${eur(i.price)}</td>
       <td style="padding: 10px 8px; border-bottom: 1px solid #f0f0f0; font-size: 13px; font-weight: 600; text-align: right;">${eur(i.price * i.qty)}</td>
     </tr>`).join('');
 
   const totals = `
     <tr><td colspan="3" style="text-align:right;padding:6px 8px;font-size:12px;color:#777;">Sous-total</td><td style="text-align:right;padding:6px 8px;font-size:12px;color:#777;">${eur(order.subtotal)}</td></tr>
-    ${order.discount > 0 ? `<tr><td colspan="3" style="text-align:right;padding:6px 8px;font-size:12px;color:#777;">Réduction${order.promoCode ? ` (${order.promoCode})` : ''}</td><td style="text-align:right;padding:6px 8px;font-size:12px;color:#777;">−${eur(order.discount)}</td></tr>` : ''}
+    ${order.discount > 0 ? `<tr><td colspan="3" style="text-align:right;padding:6px 8px;font-size:12px;color:#777;">Réduction${order.promoCode ? ` (${e(order.promoCode)})` : ''}</td><td style="text-align:right;padding:6px 8px;font-size:12px;color:#777;">−${eur(order.discount)}</td></tr>` : ''}
     <tr><td colspan="3" style="text-align:right;padding:6px 8px;font-size:12px;color:#777;">Livraison</td><td style="text-align:right;padding:6px 8px;font-size:12px;color:#777;">${order.shipping === 0 ? 'Offerte' : eur(order.shipping)}</td></tr>
     <tr><td colspan="3" style="text-align:right;padding:10px 8px 4px;font-size:14px;font-weight:700;border-top:1px solid #e0e0e0;">Total TTC</td><td style="text-align:right;padding:10px 8px 4px;font-size:14px;font-weight:700;border-top:1px solid #e0e0e0;">${eur(order.total)}</td></tr>`;
 
-  await transporter.sendMail({
-    from: `"Lumière" <${process.env.SMTP_USER}>`,
+  await sendMail({
+    from: FROM(),
     to,
     subject: `Votre facture Lumière — Commande #${num}`,
     html: `
-      ${header(name, `Merci pour votre commande du ${date}. Vous trouverez ci-dessous le récapitulatif de votre commande.`)}
+      ${header(name, `Merci pour votre commande du ${e(date)}. Vous trouverez ci-dessous le récapitulatif de votre commande.`)}
 
       <div style="background:#f9f9f9;padding:16px;margin-bottom:24px;font-size:12px;color:#777;line-height:1.8;">
-        <strong style="color:#333;">Facture N° ${num}</strong> &nbsp;·&nbsp; ${date}<br/>
-        ${order.customer.adresse}, ${order.customer.cp} ${order.customer.ville}, ${order.customer.pays}
+        <strong style="color:#333;">Facture N° ${num}</strong> &nbsp;·&nbsp; ${e(date)}<br/>
+        ${e(c.adresse)}, ${e(c.cp)} ${e(c.ville)}, ${e(c.pays)}
       </div>
 
       <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
@@ -96,18 +145,32 @@ export async function sendInvoiceEmail(to: string, order: {
       </table>
 
       <div style="margin-top:32px;">
-        <a href="${base}/facture/${order._id}" style="${btnStyle}" target="_blank">Voir la facture en ligne</a>
+        <a href="${invoiceUrl(order._id)}" style="${btnStyle}" target="_blank">Voir la facture en ligne</a>
       </div>
 
-      <p style="${footerStyle}">Lumière Bougies — TVA non applicable, art. 293 B du CGI<br/>Pour toute question : contact@lumiere-bougies.fr</p>
+      <div style="margin-top:32px;padding:16px;border:1px solid #e5e5e5;font-size:12px;color:#555;line-height:1.7;">
+        <strong style="color:#333;">Droit de rétractation</strong><br/>
+        Vous disposez de ${LEGAL.withdrawalDays} jours à compter de la réception de votre commande pour vous rétracter, sans avoir à vous justifier.
+        Il vous suffit de nous l'indiquer par email à ${CONTACT_EMAIL} ou via le
+        <a href="${baseUrl()}/retractation" style="color:#333;">formulaire de rétractation</a>.
+        Les frais de retour sont à votre charge ; nous vous remboursons sous ${LEGAL.refundDelay}.<br/><br/>
+        <strong style="color:#333;">Garanties</strong><br/>
+        Vous bénéficiez de la garantie légale de conformité (2 ans) et de la garantie des vices cachés.
+        Retrouvez nos <a href="${baseUrl()}/cgv" style="color:#333;">conditions générales de vente</a>, applicables à cette commande.
+      </div>
+
+      <p style="${footerStyle}">
+        ${e(LEGAL.tradeName)} — ${e(LEGAL.ownerName)}, EI — ${e(LEGAL.address)} — SIRET ${e(LEGAL.siret)}<br/>
+        ${e(LEGAL.vatMention)}<br/>Pour toute question : ${CONTACT_EMAIL}
+      </p>
     </div>`,
   });
 }
 
 export async function sendMagicLinkEmail(to: string, name: string, token: string) {
-  const link = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/auth/magic?token=${token}`;
-  await transporter.sendMail({
-    from: `"Lumière" <${process.env.SMTP_USER}>`,
+  const link = `${baseUrl()}/api/auth/magic?token=${encodeURIComponent(token)}`;
+  await sendMail({
+    from: FROM(),
     to,
     subject: 'Votre lien de connexion — Lumière',
     html: `

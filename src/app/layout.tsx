@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import { Inter, Playfair_Display } from 'next/font/google';
 import './globals.css';
 
@@ -10,11 +11,13 @@ export const metadata: Metadata = {
   description: 'Boutique minimaliste de bougies artisanales et naturelles.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Rendu dynamique obligatoire : le nonce CSP (src/proxy.ts) est différent à chaque requête
+  await connection();
   return (
     <html lang="fr" className="scroll-smooth">
       <body className={`${inter.variable} ${playfair.variable} font-sans antialiased`}>

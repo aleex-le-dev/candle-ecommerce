@@ -93,7 +93,7 @@ export default function AdminPromos() {
         ...form,
         value: Number(form.value),
         minOrder: Number(form.minOrder) || 0,
-        expiresAt: form.expiresAt || undefined,
+        expiresAt: form.expiresAt || null, // null = retirer la date d'expiration
       };
       const url = panel === 'edit' ? `/api/promos/${editId}` : '/api/promos';
       const method = panel === 'edit' ? 'PUT' : 'POST';

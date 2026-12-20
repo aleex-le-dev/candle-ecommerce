@@ -6,6 +6,7 @@ import ArticleModel from '@/lib/models/Article';
 import ValeurModel from '@/lib/models/Valeur';
 import fs from 'fs';
 import path from 'path';
+import { requireAdmin } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,15 @@ function readJSON(filename: string) {
   return JSON.parse(fs.readFileSync(p, 'utf-8'));
 }
 
-export async function GET() {
+// Réinitialise la base depuis les fichiers JSON (DESTRUCTIF).
+// Désactivé en production ; en dev : POST réservé à un admin connecté.
+export async function POST() {
+  if (process.env.NODE_ENV === 'production') {
+    return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
+  }
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   await dbConnect();
 
   const products = readJSON('products.json');

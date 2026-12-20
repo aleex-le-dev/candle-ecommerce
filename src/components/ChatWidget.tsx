@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useState, useRef, useEffect } from 'react';
 
 function renderMarkdown(text: string) {
@@ -49,14 +51,22 @@ function renderMarkdown(text: string) {
   return elements;
 }
 
+// Les URLs viennent du modèle IA : on n'accepte que http(s) et les chemins internes (pas de javascript:, data:…)
+function isSafeUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url) || (url.startsWith('/') && !url.startsWith('//'));
+}
+
 function parseInline(text: string): React.ReactNode[] {
   // handles ![alt](url), [text](url), **bold**
   const parts = text.split(/(!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g);
   return parts.map((p, i) => {
     const img = p.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-    if (img) return <img key={i} src={img[2]} alt={img[1]} className="w-full rounded-sm object-cover max-h-36 my-1" />;
+    if (img) return isSafeUrl(img[2]) ? <img key={i} src={img[2]} alt={img[1]} className="w-full rounded-sm object-cover max-h-36 my-1" /> : null;
     const link = p.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (link) return <a key={i} href={link[2]} className="underline font-medium hover:opacity-75" target="_blank" rel="noopener noreferrer">{link[1]}</a>;
+    if (link) {
+      if (!isSafeUrl(link[2])) return link[1];
+      return <a key={i} href={link[2]} className="underline font-medium hover:opacity-75" target="_blank" rel="noopener noreferrer">{link[1]}</a>;
+    }
     if (p.startsWith('**')) return <strong key={i}>{p.slice(2, -2)}</strong>;
     return p;
   });
@@ -96,7 +106,7 @@ export default function ChatWidget() {
 
   useEffect(() => {
     if (open && messages.length === 0) {
-      setMessages([{ role: 'assistant', content: 'Bonjour ! Je suis l\'assistant Lumière 🕯️ Comment puis-je vous aider aujourd\'hui ?' }]);
+      setMessages([{ role: 'assistant', content: 'Bonjour ! Je suis l\'assistant virtuel (IA) de Lumière 🕯️ Comment puis-je vous aider aujourd\'hui ?' }]);
     }
     if (open) setTimeout(() => inputRef.current?.focus(), 100);
   }, [open]);
@@ -157,7 +167,7 @@ export default function ChatWidget() {
               <p className="text-sm font-medium text-white">Assistant Lumière</p>
               <p className="text-[10px] text-neutral-400 flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
-                En ligne · Propulsé par Groq · Llama 3
+                Assistant IA · réponses générées automatiquement
               </p>
             </div>
           </div>
@@ -210,8 +220,14 @@ export default function ChatWidget() {
             <div ref={bottomRef} />
           </div>
 
+          {/* Transparence IA (règlement UE 2024/1689, art. 50) */}
+          <p className="px-3 pt-2 text-[10px] leading-snug text-neutral-400 border-t border-neutral-100">
+            Vous échangez avec une intelligence artificielle : ses réponses peuvent contenir des erreurs, les CGV font foi.
+            Ne partagez pas de données personnelles. <Link href="/politique-de-confidentialite" className="underline">En savoir plus</Link>
+          </p>
+
           {/* Input */}
-          <div className="border-t border-neutral-100 px-3 py-3 flex gap-2">
+          <div className="px-3 py-3 flex gap-2">
             <input
               ref={inputRef}
               type="text"
@@ -219,6 +235,8 @@ export default function ChatWidget() {
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && send(input)}
               placeholder="Posez votre question…"
+              maxLength={1000}
+              aria-label="Votre message à l'assistant IA"
               className="flex-1 text-sm px-3 py-2 border border-neutral-200 focus:outline-none focus:border-neutral-900 transition-colors bg-white"
             />
             <button

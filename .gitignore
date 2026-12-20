@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# déploiement FTP (scripts/deploy.mjs)
+.deploy-manifest.json
