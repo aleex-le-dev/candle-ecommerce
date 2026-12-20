@@ -123,8 +123,14 @@ body {
   color: var(--foreground);
 }
 
+/* Titres du site en Playfair. On lit la variable posée par next/font : avec Tailwind v4,
+   `@theme inline` n'émet pas --font-serif à l'exécution (la règle était donc ignorée).
+   L'admin garde sa police d'interface. */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-serif);
+  font-family: var(--font-playfair), Georgia, serif;
+}
+[data-admin-theme] :is(h1, h2, h3, h4, h5, h6) {
+  font-family: inherit;
 }
 
 /* ── Fiche produit « Lueur » ─────────────────────────────────────────────── */
