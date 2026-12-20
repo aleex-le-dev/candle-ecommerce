@@ -18,14 +18,16 @@ const WARNINGS = [
 
 export default function ProductSafety({ productName, productId }: { productName: string; productId: string }) {
   return (
-    <details className="mb-8 group">
-      <summary className="flex items-center justify-between cursor-pointer text-sm font-medium text-neutral-700 uppercase tracking-wider py-3 border-b border-neutral-200 list-none">
-        Sécurité & informations produit
-        <svg className="w-4 h-4 text-neutral-400 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+    <details className="group rounded-3xl bg-white/60 px-6 open:bg-white/85 transition-colors">
+      <summary className="flex cursor-pointer list-none items-center justify-between py-5 text-sm font-medium">
+        Sécurité &amp; informations produit
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-black/5 transition-transform duration-300 group-open:rotate-180">
+          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </span>
       </summary>
-      <div className="pt-4 text-sm text-neutral-600 leading-relaxed space-y-3">
+      <div className="pb-6 text-sm text-neutral-600 leading-relaxed space-y-3">
         <ul className="list-disc pl-5 space-y-1">
           {WARNINGS.map(w => <li key={w}>{w}</li>)}
         </ul>

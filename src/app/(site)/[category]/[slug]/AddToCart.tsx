@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { Minus, Plus, Heart, ShoppingBag, Check, ArrowRight } from 'lucide-react';
 import { useCart } from '@/lib/cart-context';
 import { useWishlist } from '@/lib/wishlist-context';
 
@@ -12,6 +13,7 @@ interface Props {
     price: number;
     image: string;
     stock: number;
+    category?: string;
   };
 }
 
@@ -21,73 +23,97 @@ export default function AddToCart({ product }: Props) {
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
 
+  const soldOut = Number(product.stock ?? 0) <= 0;
+  const maxQty = Math.max(1, Number(product.stock) || 99);
+  const inWishlist = isInWishlist(product._id);
+
   const handleAdd = () => {
-    addItem(
-      { _id: product._id, name: product.name, price: product.price, image: product.image },
-      qty
-    );
+    addItem({ _id: product._id, name: product.name, price: product.price, image: product.image }, qty);
     setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+    setTimeout(() => setAdded(false), 2200);
   };
 
+  const toggleWishlist = () =>
+    inWishlist
+      ? removeWishlist(product._id)
+      : addWishlist({
+          _id: product._id,
+          name: product.name,
+          price: product.price,
+          image: product.image,
+          category: product.category || 'Bougie',
+        });
+
   return (
-    <div className="mt-auto space-y-3">
-      <div className="flex gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
         {/* Quantité */}
-        <div className="flex items-center border border-neutral-300 bg-white h-14 w-36">
+        <div className="flex h-14 items-center rounded-full bg-white/80 p-1.5 shadow-[0_1px_0_rgba(42,29,21,0.06)]">
           <button
+            type="button"
             onClick={() => setQty(q => Math.max(1, q - 1))}
-            className="w-12 h-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 transition-colors text-lg"
-          >−</button>
-          <span className="flex-1 text-center text-sm font-medium text-neutral-900">{qty}</span>
+            disabled={qty <= 1 || soldOut}
+            aria-label="Diminuer la quantité"
+            className="grid h-11 w-11 place-items-center rounded-full text-[var(--pdp-ink-soft)] transition-colors hover:bg-[var(--pdp-sand)] hover:text-[var(--pdp-ink)] disabled:opacity-30"
+          >
+            <Minus size={16} strokeWidth={1.75} />
+          </button>
+          <span className="pdp-display w-9 text-center text-2xl tabular-nums" aria-live="polite">{qty}</span>
           <button
-            onClick={() => setQty(q => Math.min(product.stock || 99, q + 1))}
-            className="w-12 h-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 transition-colors text-lg"
-          >+</button>
+            type="button"
+            onClick={() => setQty(q => Math.min(maxQty, q + 1))}
+            disabled={qty >= maxQty || soldOut}
+            aria-label="Augmenter la quantité"
+            className="grid h-11 w-11 place-items-center rounded-full text-[var(--pdp-ink-soft)] transition-colors hover:bg-[var(--pdp-sand)] hover:text-[var(--pdp-ink)] disabled:opacity-30"
+          >
+            <Plus size={16} strokeWidth={1.75} />
+          </button>
         </div>
 
         {/* Ajouter au panier */}
         <button
+          type="button"
           onClick={handleAdd}
-          disabled={product.stock === 0}
-          className={`flex-1 h-14 text-sm uppercase tracking-widest font-medium transition-all duration-300 ${
+          disabled={soldOut}
+          className={`group relative flex h-14 min-w-[12rem] flex-1 items-center justify-center gap-2.5 overflow-hidden rounded-full px-8 text-sm font-medium tracking-wide transition-all duration-300 ${
             added
-              ? 'bg-emerald-600 text-white'
-              : product.stock === 0
-              ? 'bg-neutral-200 text-neutral-400 cursor-not-allowed'
-              : 'bg-neutral-900 text-white hover:bg-neutral-800'
+              ? 'bg-emerald-700 text-white'
+              : soldOut
+              ? 'cursor-not-allowed bg-[var(--pdp-sand)] text-[var(--pdp-ink-soft)]'
+              : 'bg-[var(--pdp-ink)] text-[var(--pdp-cream)] shadow-[0_18px_40px_-18px_rgba(42,29,21,0.9)] hover:shadow-[0_18px_50px_-14px_rgba(201,128,46,0.75)]'
           }`}
         >
-          {added ? '✓ Ajouté !' : product.stock === 0 ? 'Indisponible' : 'Ajouter au panier'}
+          {/* Lueur qui traverse le bouton au survol */}
+          {!soldOut && !added && (
+            <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-[rgba(243,216,176,0.35)] to-transparent opacity-0 transition-all duration-700 group-hover:left-full group-hover:opacity-100" />
+          )}
+          {added ? <Check size={18} strokeWidth={2} /> : <ShoppingBag size={18} strokeWidth={1.6} />}
+          {added ? 'Ajoutée au panier' : soldOut ? 'Indisponible' : 'Ajouter au panier'}
         </button>
 
-        {/* Wishlist Button */}
+        {/* Liste de souhaits */}
         <button
-          onClick={() => isInWishlist(product._id) ? removeWishlist(product._id) : addWishlist({
-            _id: product._id,
-            name: product.name,
-            price: product.price,
-            image: product.image,
-            category: (product as any).category || 'Bougie' 
-          })}
-          className={`w-14 h-14 flex items-center justify-center border transition-colors ${
-            isInWishlist(product._id) 
-              ? 'border-red-500 bg-red-50 text-red-500' 
-              : 'border-neutral-300 text-neutral-400 hover:text-red-500 hover:border-red-500'
+          type="button"
+          onClick={toggleWishlist}
+          aria-pressed={inWishlist}
+          aria-label={inWishlist ? 'Retirer de la liste de souhaits' : 'Ajouter à la liste de souhaits'}
+          title={inWishlist ? 'Retirer de la liste de souhaits' : 'Ajouter à la liste de souhaits'}
+          className={`grid h-14 w-14 shrink-0 place-items-center rounded-full transition-all duration-300 ${
+            inWishlist
+              ? 'bg-rose-50 text-rose-500 scale-105'
+              : 'bg-white/80 text-[var(--pdp-ink-soft)] hover:text-rose-500 hover:scale-105'
           }`}
-          title={isInWishlist(product._id) ? 'Retirer de la wishlist' : 'Ajouter à la wishlist'}
         >
-          <svg className="w-5 h-5" fill={isInWishlist(product._id) ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-          </svg>
+          <Heart size={20} strokeWidth={1.6} fill={inWishlist ? 'currentColor' : 'none'} />
         </button>
       </div>
 
       <Link
         href="/panier"
-        className="flex items-center justify-center w-full h-14 border border-neutral-300 text-sm uppercase tracking-widest font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
+        className="group inline-flex items-center gap-2 pl-2 text-sm text-[var(--pdp-ink-soft)] underline-offset-4 transition-colors hover:text-[var(--pdp-ink)] hover:underline"
       >
-        Voir le panier →
+        Voir mon panier
+        <ArrowRight size={14} strokeWidth={1.75} className="transition-transform group-hover:translate-x-1" />
       </Link>
     </div>
   );

@@ -126,3 +126,88 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-serif);
 }
+
+/* ── Fiche produit « Lueur » ─────────────────────────────────────────────── */
+.pdp {
+  --pdp-cream: #f7f1e8;
+  --pdp-sand: #efe5d6;
+  --pdp-ink: #2a1d15;
+  --pdp-ink-soft: #6b5a4c;
+  --pdp-amber: #c9802e;
+  --pdp-amber-soft: #f3d8b0;
+  background: var(--pdp-cream);
+  color: var(--pdp-ink);
+  position: relative;
+  isolation: isolate;
+}
+/* Grain papier, très léger */
+.pdp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.35;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+/* Variables posées par next/font (et non var(--font-serif) : @theme inline ne crée pas de variable CSS) */
+.pdp-display {
+  font-family: var(--font-cormorant), var(--font-playfair), Georgia, serif;
+  /* Chiffres alignés : les elzéviriens de Cormorant font lire « 3o » et « ı » */
+  font-variant-numeric: lining-nums;
+}
+
+/* Halo de flamme derrière la photo */
+.pdp-halo {
+  position: absolute;
+  inset: 8% -12% 0 -12%;
+  z-index: -1;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(243, 186, 105, 0.55), rgba(243, 186, 105, 0.18) 55%, transparent 75%);
+  filter: blur(10px);
+  animation: pdp-glow 6s ease-in-out infinite;
+}
+@keyframes pdp-glow {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  45%      { opacity: 1;    transform: scale(1.04); }
+  70%      { opacity: 0.75; transform: scale(0.99); }
+}
+
+/* Arche : sommet en plein cintre, base adoucie.
+   Rayons explicites (un rayon 9999px ferait réduire proportionnellement ceux du bas à ~0).
+   --arch-v = demi-largeur exprimée en % de la hauteur (4/5 → 40 %, 3/4 → 37,5 %). */
+.pdp-arch {
+  --arch-v: 40%;
+  border-radius: 50% 50% 2.25rem 2.25rem / var(--arch-v) var(--arch-v) 2.25rem 2.25rem;
+}
+.pdp-arch-34 { --arch-v: 37.5%; }
+
+/* Sceau « fait main » */
+.pdp-seal { animation: pdp-spin 28s linear infinite; }
+@keyframes pdp-spin { to { transform: rotate(360deg); } }
+
+/* Point de stock qui « respire » */
+.pdp-dot { position: relative; }
+.pdp-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.25;
+  animation: pdp-breathe 2.4s ease-in-out infinite;
+}
+@keyframes pdp-breathe { 0%, 100% { transform: scale(0.6); opacity: 0.35; } 50% { transform: scale(1.3); opacity: 0; } }
+
+/* Apparition échelonnée au chargement */
+.pdp-rise { opacity: 0; animation: pdp-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+@keyframes pdp-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+/* Accordéons : chevron et ouverture douce */
+.pdp details[open] > summary .pdp-chevron { transform: rotate(180deg); }
+.pdp summary::-webkit-details-marker { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pdp-halo, .pdp-seal, .pdp-dot::after { animation: none; }
+  .pdp-rise { animation: none; opacity: 1; }
+}
