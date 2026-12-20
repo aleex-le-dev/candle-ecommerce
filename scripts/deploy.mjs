@@ -58,7 +58,9 @@ if (!args.has("--skip-build")) {
 }
 if (!fs.existsSync(path.join(STANDALONE, "server.js"))) throw new Error("build standalone absent");
 
-// 2. Fichiers statiques servis par server.js ; pas de fichiers .env dans l'envoi
+// 2. Fichiers statiques servis par server.js ; pas de fichiers .env dans l'envoi.
+// public/ est recopié depuis zéro : un fichier supprimé du projet disparaît aussi du serveur.
+fs.rmSync(path.join(STANDALONE, "public"), { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, "public"), path.join(STANDALONE, "public"), { recursive: true });
 fs.cpSync(path.join(ROOT, ".next", "static"), path.join(STANDALONE, ".next", "static"), { recursive: true });
 for (const f of [".env", ".env.production", ".env.local", ".env.production.local"]) {
