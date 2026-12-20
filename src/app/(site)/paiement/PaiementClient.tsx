@@ -238,10 +238,10 @@ export default function PaiementClient({ paymentEnabled }: { paymentEnabled: boo
                   <svg className="w-4 h-4 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                   </svg>
-                  <p className="text-xs text-neutral-500">Paiement 100% sécurisé via Stripe — chiffrement SSL/TLS</p>
+                  <p className="text-xs text-neutral-500">Paiement 100% sécurisé par carte ou PayPal, via Stripe — chiffrement SSL/TLS</p>
                 </div>
                 <div className="flex gap-2 flex-wrap">
-                  {['Visa', 'Mastercard', 'Amex', 'Apple Pay', 'Google Pay'].map(m => (
+                  {['CB', 'Visa', 'Mastercard', 'PayPal', 'Apple Pay', 'Google Pay'].map(m => (
                     <span key={m} className="text-[10px] uppercase tracking-widest border border-neutral-200 bg-white px-2.5 py-1 text-neutral-500">{m}</span>
                   ))}
                 </div>

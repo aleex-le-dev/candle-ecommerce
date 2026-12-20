@@ -189,8 +189,9 @@ export async function POST(req: NextRequest) {
       discounts.push({ coupon: coupon.id });
     }
 
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
+    type SessionParams = NonNullable<Parameters<typeof stripe.checkout.sessions.create>[0]>;
+    const params = (methods: NonNullable<SessionParams['payment_method_types']>): SessionParams => ({
+      payment_method_types: methods,
       line_items: lineItems,
       ...(discounts.length ? { discounts } : {}),
       mode: 'payment',
@@ -201,6 +202,17 @@ export async function POST(req: NextRequest) {
       success_url: `${baseUrl}/paiement/succes?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/paiement`,
     });
+
+    // Carte + PayPal. Si PayPal n'est pas (encore) activé dans le tableau de bord Stripe,
+    // Stripe refuse la session : on repasse alors en carte seule pour ne jamais bloquer le paiement.
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await stripe.checkout.sessions.create(params(['card', 'paypal']));
+    } catch (err) {
+      if (!(err instanceof Stripe.errors.StripeInvalidRequestError)) throw err;
+      console.warn('Stripe : PayPal indisponible, paiement par carte seule —', err.message);
+      session = await stripe.checkout.sessions.create(params(['card']));
+    }
 
     return NextResponse.json({ url: session.url });
   } catch (err) {

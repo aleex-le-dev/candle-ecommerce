@@ -156,7 +156,7 @@ export default async function FacturePage({
         {/* Pied de page */}
         <hr className="border-neutral-100 mt-10 mb-4" />
         <p className="text-center text-[10px] text-neutral-400">
-          {LEGAL.tradeName} — {LEGAL.vatMention} — Paiement reçu par carte bancaire le {dateStr} — Merci pour votre commande !
+          {LEGAL.tradeName} — {LEGAL.vatMention} — Paiement reçu le {dateStr} — Merci pour votre commande !
         </p>
       </div>
     </>

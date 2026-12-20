@@ -80,7 +80,7 @@ Hébergement Plesk (PulseHeberg) avec Node.js : `npm run deploy` (`scripts/deplo
 - `/api/promos` + `/api/promos/validate` — Codes promo
 - `/api/histoire`, `/api/valeurs` — Contenu éditorial
 - `/api/orders` — Liste des commandes (admin). Aucune création ici : les commandes naissent uniquement de `/api/stripe/webhook` ou `/api/stripe/confirm`
-- `/api/stripe/checkout` — Crée la session Stripe ; **prix, promo et livraison recalculés côté serveur** (le client n'envoie que `_id` + `qty`)
+- `/api/stripe/checkout` — Crée la session Stripe ; **prix, promo et livraison recalculés côté serveur** (le client n'envoie que `_id` + `qty`). Moyens de paiement : carte + PayPal (à activer dans Stripe > Paramètres > Moyens de paiement) ; si Stripe refuse PayPal, repli automatique sur la carte seule
 - `/api/stripe/webhook` — `checkout.session.completed` → commande (via `src/lib/finalize-order.ts`)
 - `/api/stripe/confirm` — Même finalisation, appelée par `/paiement/succes` (le premier arrivé crée la commande)
 - `/api/seed` — POST, admin, **désactivé en production**

@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
 - Nom : Lumière
 - Spécialité : Bougies artisanales
 - Livraison : France, Belgique, Suisse, Luxembourg, Canada
-- Paiement : Carte bancaire sécurisée
+- Paiement : carte bancaire ou PayPal, sécurisé par Stripe
 - Contact : ${CONTACT_EMAIL}
 
 ## Horaires du service client

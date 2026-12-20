@@ -40,7 +40,7 @@ export default function PolitiqueConfidentialite() {
             </tr>
             <tr>
               <td>Paiement</td>
-              <td>Données de carte bancaire, traitées exclusivement par Stripe — jamais transmises ni conservées par nous</td>
+              <td>Données de carte bancaire ou de compte PayPal, traitées exclusivement par Stripe et, pour PayPal, par PayPal — jamais transmises ni conservées par nous</td>
               <td>Exécution du contrat</td>
               <td>Selon la politique de Stripe ; nous conservons seulement l&apos;identifiant de la transaction</td>
             </tr>
@@ -80,6 +80,7 @@ export default function PolitiqueConfidentialite() {
           <li><strong>{LEGAL.host.name}</strong> ({LEGAL.host.country}) — hébergement du site</li>
           <li><strong>MongoDB Inc.</strong> (MongoDB Atlas) — hébergement de la base de données, région : {LEGAL.databaseRegion}</li>
           <li><strong>Stripe Payments Europe Ltd.</strong> (Irlande) — paiement en ligne</li>
+          <li><strong>PayPal (Europe) S.à r.l. et Cie, S.C.A.</strong> (Luxembourg) — paiement, si vous choisissez PayPal</li>
           <li><strong>Google</strong> — envoi des emails transactionnels (Gmail) et, si vous la choisissez, connexion avec un compte Google</li>
           <li><strong>Groq Inc.</strong> (États-Unis) — génération des réponses de l&apos;assistant de discussion</li>
           <li>Le transporteur chargé de la livraison (nom, adresse, téléphone)</li>

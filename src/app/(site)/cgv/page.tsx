@@ -61,7 +61,7 @@ export default function CGV() {
 
       <section>
         <h2>Article 6 — Paiement</h2>
-        <p>Le paiement s&apos;effectue par carte bancaire, au moment de la commande, via la plateforme sécurisée de notre prestataire Stripe (certifiée PCI-DSS). Les données bancaires sont saisies sur les serveurs de Stripe et ne sont jamais transmises ni conservées par le Vendeur.</p>
+        <p>Le paiement s&apos;effectue au moment de la commande, par carte bancaire ou par PayPal, via la plateforme sécurisée de notre prestataire Stripe (certifiée PCI-DSS). Les données bancaires sont saisies sur les serveurs de Stripe (ou, pour PayPal, sur ceux de PayPal) et ne sont jamais transmises ni conservées par le Vendeur.</p>
       </section>
 
       <section>
