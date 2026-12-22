@@ -71,6 +71,7 @@ Hébergement Plesk (PulseHeberg) avec Node.js : `npm run deploy` (`scripts/deplo
 - `/admin/promos` — Codes promo
 - `/admin/histoire` — Articles "Notre Histoire"
 - `/admin/valeurs` — Valeurs de marque
+- `/admin/configuration` — Diagnostic des services (Stripe, PayPal, webhook, SMTP, Groq, adresse de contact, champs légaux) et guide des variables Plesk
 
 **Sidebar admin** : composant partagé `src/components/AdminSidebar.tsx`. Ne pas dupliquer — toutes les pages admin l'importent. Il fetch ses propres counts via `/api/admin/counts`.
 
@@ -84,6 +85,7 @@ Hébergement Plesk (PulseHeberg) avec Node.js : `npm run deploy` (`scripts/deplo
 - `/api/stripe/webhook` — `checkout.session.completed` → commande (via `src/lib/finalize-order.ts`)
 - `/api/stripe/confirm` — Même finalisation, appelée par `/paiement/succes` (le premier arrivé crée la commande)
 - `/api/seed` — POST, admin, **désactivé en production**
+- `/api/admin/config` — GET, admin : états de configuration (jamais de valeur secrète)
 - `/api/admin/counts` — Compteurs sidebar admin (products, promos, histoire, valeurs, categories)
 - `/api/auth/login` — Envoi magic link (pas de mot de passe)
 - `/api/auth/magic` — Validation magic link → session

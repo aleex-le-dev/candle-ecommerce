@@ -36,6 +36,12 @@ async function sendMail(options: MailOptions) {
   return transporter.sendMail(options);
 }
 
+/** Teste la connexion et l'authentification SMTP sans envoyer d'email (page Admin > Configuration). */
+export async function verifySmtp(): Promise<boolean> {
+  if (!mailConfigured()) return false;
+  return transporter.verify();
+}
+
 const FROM = () => `"Lumière" <${process.env.SMTP_USER}>`;
 
 const baseStyle = `font-family: Georgia, serif; max-width: 520px; margin: 0 auto; padding: 40px 24px; color: #171717;`;
