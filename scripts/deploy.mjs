@@ -10,6 +10,7 @@
 //   FTP_PASSWORD=...
 //   FTP_DIR=app                        (dossier distant = « Application root » Plesk)
 //   SITE_URL=https://ecommerce.salutalex.fr
+//   CONTACT_EMAIL=...                  (adresse de contact affichée sur le site, intégrée au build)
 //
 // Les secrets de l'application (MONGODB_URI, AUTH_SECRET, Stripe...) ne sont PAS envoyés :
 // ils se règlent dans Plesk > Node.js > variables d'environnement.
@@ -51,6 +52,8 @@ if (!args.has("--skip-build")) {
       ...process.env,
       NODE_ENV: "production",
       NEXT_PUBLIC_BASE_URL: cfg.SITE_URL,
+      // Adresse publique de contact : hors du dépôt (public), injectée au build
+      ...(cfg.CONTACT_EMAIL ? { NEXT_PUBLIC_CONTACT_EMAIL: cfg.CONTACT_EMAIL } : {}),
       // Valeur factice : la vraie URI n'est lue qu'à l'exécution (variable Plesk).
       MONGODB_URI: process.env.MONGODB_URI || "mongodb://build-placeholder/none",
     },

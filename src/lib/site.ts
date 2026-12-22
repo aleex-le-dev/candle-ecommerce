@@ -1,6 +1,8 @@
 // Constantes et utilitaires partagés (serveur et client).
 
-export const CONTACT_EMAIL = 'contact@lumiere-bougies.fr';
+// Adresse de contact publique (pages légales, factures, emails, chatbot).
+// Définie hors du dépôt : CONTACT_EMAIL dans .env.deploy (injectée au build en NEXT_PUBLIC_CONTACT_EMAIL).
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'contact@lumiere-bougies.fr';
 
 export function baseUrl(): string {
   return process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
